@@ -1,0 +1,374 @@
+{
+  "metadata": {
+    "athlete": "Manuel Proy",
+    "race": "Traveserina",
+    "distance": 60.0,
+    "elevation": 3000.0,
+    "weeks": 24,
+    "generated": "2025-12-16T18:27:18.707120",
+    "model": "DeepSeek (via Transformers)"
+  },
+  "plan_text": "\n## PLAN DE ENTRENAMIENTO - Trail Running\n\n### Fase Base (Semanas 1-4)\n- Objetivo: Desarrollo aeróbico y técnica básica\n- Volumen: 35-45km/semana\n- Sesiones clave: \n  * 3 rodajes suaves Z2 (45-60min)\n  * 1 sesión de fuerza general\n  * 1 larga progresiva (1h30-2h)\n  * 1 día de recuperación activa\n\n### Fase Build (Semanas 5-8)\n- Objetivo: Potencia específica y volumen\n- Sesiones específicas:\n  * Hill repeats: 6-8x3min @ 8% gradiente\n  * Fartlek en terreno variado: 45min con cambios de ritmo\n  * Largas en terreno similar a carrera: 2h-2h30\n  * Fuerza específica: 2x/semana\n\n### Fase Peak (Semanas 9-11)\n- Objetivo: Simulación de carrera y afianzamiento\n- Sesiones clave:\n  * Carrera continua con desnivel: 2h30-3h\n  * Intervalos en cuesta: 10x2min @ 10%\n  * Simulación de nutrición en largas\n  * Reducción progresiva de volumen\n\n### Fase Taper (Semana 12)\n- Objetivo: Recuperación y puesta a punto\n- Reducción: 40-50% del volumen pico\n- Mantener intensidad pero reducir duración\n- Enfoque en movilidad y mentalización\n\n### FUERZA ESPECÍFICA PARA TRAIL\n- Para subidas:\n  * Sentadillas búlgaras: 3x10-12 por pierna\n  * Step-ups con peso: 3x12-15\n  * Calf raises excéntricos: 3x15\n  * Hip thrust: 4x10-12\n\n- Para bajadas:\n  * Nordic curls negativos: 3x5-6\n  * Pistol squat excéntrico: 3x6-8 por pierna\n  * Single leg RDL: 3x10 por pierna\n  * Sentadilla isométrica: 3x45s\n\n- Pliometría trail:\n  * Box jumps: 4x6\n  * Depth drops: 3x5\n  * Lateral bounds: 3x8 por lado\n  * Bounding: 4x30m\n\n### CONSEJOS TÉCNICOS\n- Subidas técnicas:\n  * Cadencia alta (180+ pasos/min)\n  * Postura erguida, no inclinarse demasiado\n  * Brazos impulsando hacia adelante\n  * Respiración rítmica 2:2\n\n- Bajadas técnicas:\n  * Relajar hombros y brazos\n  * Pasos ligeros y rápidos\n  * Mirar 3-4 pasos adelante, no a los pies\n  * Rodillas flexionadas como amortiguadores\n  * Centro de gravedad atrás en pendientes pronunciadas\n\n- Terreno técnico:\n  * Anticipar los pasos\n  * Usar brazos para equilibrio\n  * Paso corto en secciones rocosas\n  * No frenar en bajadas, fluir\n\n### NUTRICIÓN E HIDRATACIÓN\n- Durante carrera: 200-300 calorías/hora\n- Hidratación: 500-750ml/hora dependiendo clima\n- Prueba tu estrategia en entrenamientos largos\n- Electrolitos en carreras >2 horas\n\n### ESTRATEGIA DE CARRERA\n- Comenzar conservador\n- Negociar el desnivel, no forzar subidas\n- Aprovechar bajadas para recuperar tiempo\n- Mantener ritmo constante en llanos\n- Alimentarse antes de tener hambre, beber antes de tener sed\n",
+  "structured_plan": {
+    "phases": {
+      "base": [
+        "- Objetivo: Desarrollo aeróbico y técnica básica",
+        "- Volumen: 35-45km/semana",
+        "- Sesiones clave:",
+        "* 3 rodajes suaves Z2 (45-60min)",
+        "* 1 sesión de fuerza general",
+        "* 1 larga progresiva (1h30-2h)",
+        "* 1 día de recuperación activa"
+      ],
+      "build": [
+        "- Objetivo: Potencia específica y volumen",
+        "- Sesiones específicas:",
+        "* Hill repeats: 6-8x3min @ 8% gradiente",
+        "* Fartlek en terreno variado: 45min con cambios de ritmo",
+        "* Largas en terreno similar a carrera: 2h-2h30"
+      ],
+      "peak": [
+        "- Objetivo: Simulación de carrera y afianzamiento",
+        "- Sesiones clave:",
+        "* Carrera continua con desnivel: 2h30-3h",
+        "* Intervalos en cuesta: 10x2min @ 10%",
+        "* Simulación de nutrición en largas",
+        "* Reducción progresiva de volumen"
+      ],
+      "taper": [
+        "- Objetivo: Recuperación y puesta a punto",
+        "- Reducción: 40-50% del volumen pico",
+        "- Mantener intensidad pero reducir duración",
+        "- Enfoque en movilidad y mentalización"
+      ]
+    },
+    "strength": [
+      "- Para subidas:",
+      "- Para bajadas:",
+      "- Pliometría trail:"
+    ],
+    "tips": [
+      "- Subidas técnicas:",
+      "- Bajadas técnicas:",
+      "- Terreno técnico:",
+      "- Durante carrera: 200-300 calorías/hora",
+      "- Hidratación: 500-750ml/hora dependiendo clima",
+      "- Prueba tu estrategia en entrenamientos largos",
+      "- Electrolitos en carreras >2 horas",
+      "- Comenzar conservador",
+      "- Negociar el desnivel, no forzar subidas",
+      "- Aprovechar bajadas para recuperar tiempo",
+      "- Mantener ritmo constante en llanos",
+      "- Alimentarse antes de tener hambre, beber antes de tener sed"
+    ]
+  },
+  "weekly_summary": [
+    {
+      "week": 1,
+      "phase": "base",
+      "focus": "Aeróbico + Técnica",
+      "volume": "35km",
+      "key_workouts": [
+        "Rodaje Z2",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "week": 2,
+      "phase": "base",
+      "focus": "Aeróbico + Técnica",
+      "volume": "40km",
+      "key_workouts": [
+        "Rodaje Z2",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "week": 3,
+      "phase": "base",
+      "focus": "Aeróbico + Técnica",
+      "volume": "45km",
+      "key_workouts": [
+        "Rodaje Z2",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "week": 4,
+      "phase": "base",
+      "focus": "Aeróbico + Técnica",
+      "volume": "50km",
+      "key_workouts": [
+        "Rodaje Z2",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "week": 5,
+      "phase": "build",
+      "focus": "Potencia + Volumen",
+      "volume": "58km",
+      "key_workouts": [
+        "",
+        "Hill repeats",
+        "",
+        ""
+      ]
+    },
+    {
+      "week": 6,
+      "phase": "build",
+      "focus": "Potencia + Volumen",
+      "volume": "66km",
+      "key_workouts": [
+        "",
+        "Hill repeats",
+        "",
+        ""
+      ]
+    },
+    {
+      "week": 7,
+      "phase": "build",
+      "focus": "Potencia + Volumen",
+      "volume": "74km",
+      "key_workouts": [
+        "",
+        "Hill repeats",
+        "",
+        ""
+      ]
+    },
+    {
+      "week": 8,
+      "phase": "build",
+      "focus": "Potencia + Volumen",
+      "volume": "82km",
+      "key_workouts": [
+        "",
+        "Hill repeats",
+        "",
+        ""
+      ]
+    },
+    {
+      "week": 9,
+      "phase": "peak",
+      "focus": "Especificidad + Simulación",
+      "volume": "75km",
+      "key_workouts": [
+        "",
+        "",
+        "Larga específica",
+        ""
+      ]
+    },
+    {
+      "week": 10,
+      "phase": "peak",
+      "focus": "Especificidad + Simulación",
+      "volume": "70km",
+      "key_workouts": [
+        "",
+        "",
+        "Larga específica",
+        ""
+      ]
+    },
+    {
+      "week": 11,
+      "phase": "peak",
+      "focus": "Especificidad + Simulación",
+      "volume": "65km",
+      "key_workouts": [
+        "",
+        "",
+        "Larga específica",
+        ""
+      ]
+    },
+    {
+      "week": 12,
+      "phase": "peak",
+      "focus": "Especificidad + Simulación",
+      "volume": "60km",
+      "key_workouts": [
+        "",
+        "",
+        "Larga específica",
+        ""
+      ]
+    },
+    {
+      "week": 13,
+      "phase": "peak",
+      "focus": "Especificidad + Simulación",
+      "volume": "55km",
+      "key_workouts": [
+        "",
+        "",
+        "Larga específica",
+        ""
+      ]
+    },
+    {
+      "week": 14,
+      "phase": "peak",
+      "focus": "Especificidad + Simulación",
+      "volume": "50km",
+      "key_workouts": [
+        "",
+        "",
+        "Larga específica",
+        ""
+      ]
+    },
+    {
+      "week": 15,
+      "phase": "peak",
+      "focus": "Especificidad + Simulación",
+      "volume": "45km",
+      "key_workouts": [
+        "",
+        "",
+        "Larga específica",
+        ""
+      ]
+    },
+    {
+      "week": 16,
+      "phase": "peak",
+      "focus": "Especificidad + Simulación",
+      "volume": "40km",
+      "key_workouts": [
+        "",
+        "",
+        "Larga específica",
+        ""
+      ]
+    },
+    {
+      "week": 17,
+      "phase": "peak",
+      "focus": "Especificidad + Simulación",
+      "volume": "35km",
+      "key_workouts": [
+        "",
+        "",
+        "Larga específica",
+        ""
+      ]
+    },
+    {
+      "week": 18,
+      "phase": "peak",
+      "focus": "Especificidad + Simulación",
+      "volume": "30km",
+      "key_workouts": [
+        "",
+        "",
+        "Larga específica",
+        ""
+      ]
+    },
+    {
+      "week": 19,
+      "phase": "peak",
+      "focus": "Especificidad + Simulación",
+      "volume": "25km",
+      "key_workouts": [
+        "",
+        "",
+        "Larga específica",
+        ""
+      ]
+    },
+    {
+      "week": 20,
+      "phase": "peak",
+      "focus": "Especificidad + Simulación",
+      "volume": "20km",
+      "key_workouts": [
+        "",
+        "",
+        "Larga específica",
+        ""
+      ]
+    },
+    {
+      "week": 21,
+      "phase": "peak",
+      "focus": "Especificidad + Simulación",
+      "volume": "15km",
+      "key_workouts": [
+        "",
+        "",
+        "Larga específica",
+        ""
+      ]
+    },
+    {
+      "week": 22,
+      "phase": "peak",
+      "focus": "Especificidad + Simulación",
+      "volume": "10km",
+      "key_workouts": [
+        "",
+        "",
+        "Larga específica",
+        ""
+      ]
+    },
+    {
+      "week": 23,
+      "phase": "peak",
+      "focus": "Especificidad + Simulación",
+      "volume": "5km",
+      "key_workouts": [
+        "",
+        "",
+        "Larga específica",
+        ""
+      ]
+    },
+    {
+      "week": 24,
+      "phase": "taper",
+      "focus": "Recuperación + Activación",
+      "volume": "40km",
+      "key_workouts": [
+        "",
+        "",
+        "",
+        "Recuperación activa"
+      ]
+    }
+  ],
+  "key_points": {
+    "strength_exercises": [
+      "  * Sentadillas búlgaras: 3x10-12 por pierna",
+      "  * Step-ups con peso: 3x12-15",
+      "  * Calf raises excéntricos: 3x15",
+      "  * Sentadilla isométrica: 3x45s"
+    ],
+    "hill_workouts": [
+      "  * Hill repeats: 6-8x3min @ 8% gradiente",
+      "  * Intervalos en cuesta: 10x2min @ 10%",
+      "- Para subidas:"
+    ],
+    "technical_tips": [
+      "- Objetivo: Desarrollo aeróbico y técnica básica",
+      "### CONSEJOS TÉCNICOS",
+      "- Subidas técnicas:",
+      "- Bajadas técnicas:"
+    ]
+  }
+}
