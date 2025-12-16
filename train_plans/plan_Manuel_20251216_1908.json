@@ -1,0 +1,20 @@
+{
+  "athlete": {
+    "name": "Manuel",
+    "level": "begginer",
+    "weekly_km": 30.0,
+    "availability": 5
+  },
+  "race": {
+    "distance": 30.0,
+    "elevation_gain": 2000.0,
+    "weeks": 12
+  },
+  "generation": {
+    "source": "Plantilla Básica",
+    "plan": "## Plan de Trail Running - 30.0km\n\n### Fase Base (Semanas 1-4)\n- Volumen: 24.0-30.0km/semana\n- 3-4 rodajes suaves + 1 sesión de fuerza\n\n### Fase Build (Semanas 5-8)\n- Hill repeats 1x/semana\n- Largas progresivas\n- Fuerza específica 2x/semana\n\n### Fase Peak (Semanas 9-11)\n- Simulación de carrera\n- Tapering progresivo\n\n### Ejercicios clave:\n- Sentadillas búlgaras 3x10\n- Step-ups 3x12\n- Nordic curls 3x5\n- Plancha 3x60s",
+    "timestamp": "2025-12-16T19:08:39.431667"
+  },
+  "offline": true,
+  "model_used": "Local"
+}
