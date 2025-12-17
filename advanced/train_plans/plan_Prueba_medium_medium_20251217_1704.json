@@ -1,0 +1,20 @@
+{
+  "metadata": {
+    "athlete": "Prueba",
+    "race": "Primer Trail",
+    "distance_km": 12.0,
+    "elevation_m": 30.0,
+    "training_weeks": 12,
+    "model_used": "gpt2-medium",
+    "source": "template",
+    "generated_date": "2025-12-17",
+    "generated_time": "17:04:16"
+  },
+  "plan_text": "PLAN DE ENTRENAMIENTO - 12 SEMANAS\n\nATLETA: Prueba\nCARRERA: 12.0km con 30.0m de desnivel\n\nPROGRESIÓN DE VOLUMEN:\n- Semanas 1-4: 8-10km\n- Semanas 5-8: 10-12km  \n- Semanas 9-11: 12-13km\n- Última semana: 5km\n\nENTRENAMIENTOS SEMANALES (ejemplo):\n- 2 rodajes suaves (45-60min)\n- 1 sesión de cuestas o intervalos\n- 2 sesiones de fuerza\n- 1 larga (90min-3h)\n- 1-2 días descanso/recuperación\n\nHILL REPEATS PROGRESIVOS:\n- Semanas 1-4: 4-6x2min @ 6-8%\n- Semanas 5-8: 6-8x3min @ 8-10%\n- Semanas 9+: 8-10x2min @ 10-12%\n\nLARGAS:\n- Aumentar 15-20min cada 2 semanas\n- Incluir terreno similar a carrera\n- Practicar nutrición e hidratación\n\nFUERZA CLAVE:\n1. Sentadilla búlgara 3x10\n2. Step-ups 3x12\n3. Nordic curls 3x6\n4. Plancha 3x45s\n5. Calf raises 3x15\n\nTAPERING:\n- 3 semanas antes: reducir volumen 10%\n- 2 semanas antes: reducir 25%\n- 1 semana antes: reducir 50%\n- 2 días antes: descanso completo\n- Día antes: activación suave 20min\n\nRECOMENDACIONES:\n- Calentar 10min antes de cada entreno\n- Enfriar y estirar después\n- Hidratar durante ejercicio\n- Dormir mínimo 7 horas\n- Escuchar señales de fatiga",
+  "statistics": {
+    "word_count": 179,
+    "line_count": 48,
+    "has_strength": true,
+    "has_hills": true
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "metadata": {
+    "athlete": "Manuel",
+    "race": "Travesera",
+    "model_used": "FALLBACK",
+    "detail_level": "basic",
+    "generated_date": "2025-12-16"
+  },
+  "plan_text": "# Plan de Entrenamiento - Travesera\n\n## Información\n- Atleta: Manuel\n- Carrera: 47.0km con 2600.0m de desnivel\n- Duración: 18 semanas\n\n## Fase Base (Semanas 1-4)\n- Volumen: 32-40km/semana\n- 3-4 rodajes suaves\n- 2 sesiones de fuerza general\n- 1 larga progresiva\n\n## Fase Construcción (Semanas 5-8)\n- Introducir hill repeats 1x/semana\n- Aumentar volumen gradualmente\n- Fuerza específica para trail\n\n## Fase Pico (Semanas 9-17)\n- Simulaciones de carrera\n- Mantener intensidad, reducir volumen gradualmente\n\n## Fase Taper (Última semana)\n- Reducir volumen 40-50%\n- Descanso activo\n- Preparación mental\n\n## Ejercicios de Fuerza Clave:\n1. Sentadillas búlgaras 3x10-12\n2. Step-ups 3x12-15\n3. Nordic curls 3x5-8\n4. Plancha 3x45-60s\n5. Calf raises 3x15-20\n\n## Consejos:\n- Comienza cada sesión con calentamiento\n- Termina con enfriamiento y estiramientos\n- Hidrátate bien durante entrenamientos\n- Escucha a tu cuerpo",
+  "sections": {
+    "plan_basico": "# Plan de Entrenamiento - Travesera\n\n## Información\n- Atleta: Manuel\n- Carrera: 47.0km con 2600.0m de desnivel\n- Duración: 18 semanas\n\n## Fase Base (Semanas 1-4)\n- Volumen: 32-40km/semana\n- 3-4 rodajes suaves\n- 2 sesiones de fuerza general\n- 1 larga progresiva\n\n## Fase Construcción (Semanas 5-8)\n- Introducir hill repeats 1x/semana\n- Aumentar volumen gradualmente\n- Fuerza específica para trail\n\n## Fase Pico (Semanas 9-17)\n- Simulaciones de carrera\n- Mantener intensidad, reducir volumen gradualmente\n\n## Fase Taper (Última semana)\n- Reducir volumen 40-50%\n- Descanso activo\n- Preparación mental\n\n## Ejercicios de Fuerza Clave:\n1. Sentadillas búlgaras 3x10-12\n2. Step-ups 3x12-15\n3. Nordic curls 3x5-8\n4. Plancha 3x45-60s\n5. Calf raises 3x15-20\n\n## Consejos:\n- Comienza cada sesión con calentamiento\n- Termina con enfriamiento y estiramientos\n- Hidrátate bien durante entrenamientos\n- Escucha a tu cuerpo"
+  },
+  "statistics": {
+    "total_words": 140
+  },
+  "training_summary": {
+    "estimated_total_hours": 144
+  }
+}

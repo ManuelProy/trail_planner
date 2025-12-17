@@ -1,0 +1,62 @@
+PLAN DE ENTRENAMIENTO TRAIL RUNNING
+==================================================
+
+Atleta: Prueba
+Carrera: Primer Trail
+Distancia: 12.0km
+Desnivel: 30.0m
+Semanas: 12
+Generado: 2025-12-17 17:04:16
+Modelo: gpt2-medium
+Fuente: template
+
+==================================================
+
+PLAN DE ENTRENAMIENTO - 12 SEMANAS
+
+ATLETA: Prueba
+CARRERA: 12.0km con 30.0m de desnivel
+
+PROGRESIÓN DE VOLUMEN:
+- Semanas 1-4: 8-10km
+- Semanas 5-8: 10-12km  
+- Semanas 9-11: 12-13km
+- Última semana: 5km
+
+ENTRENAMIENTOS SEMANALES (ejemplo):
+- 2 rodajes suaves (45-60min)
+- 1 sesión de cuestas o intervalos
+- 2 sesiones de fuerza
+- 1 larga (90min-3h)
+- 1-2 días descanso/recuperación
+
+HILL REPEATS PROGRESIVOS:
+- Semanas 1-4: 4-6x2min @ 6-8%
+- Semanas 5-8: 6-8x3min @ 8-10%
+- Semanas 9+: 8-10x2min @ 10-12%
+
+LARGAS:
+- Aumentar 15-20min cada 2 semanas
+- Incluir terreno similar a carrera
+- Practicar nutrición e hidratación
+
+FUERZA CLAVE:
+1. Sentadilla búlgara 3x10
+2. Step-ups 3x12
+3. Nordic curls 3x6
+4. Plancha 3x45s
+5. Calf raises 3x15
+
+TAPERING:
+- 3 semanas antes: reducir volumen 10%
+- 2 semanas antes: reducir 25%
+- 1 semana antes: reducir 50%
+- 2 días antes: descanso completo
+- Día antes: activación suave 20min
+
+RECOMENDACIONES:
+- Calentar 10min antes de cada entreno
+- Enfriar y estirar después
+- Hidratar durante ejercicio
+- Dormir mínimo 7 horas
+- Escuchar señales de fatiga

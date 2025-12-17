@@ -1,0 +1,15 @@
+# requirements_cpu.txt - Optimizado para CPU
+torch>=2.0.0
+transformers>=4.35.0
+accelerate>=0.24.0
+sentencepiece>=0.1.99
+colorama>=0.4.0
+pandas>=2.0.0
+numpy>=1.24.0
+tqdm>=4.65.0
+
+# Opcional para quantization (ahorra RAM)
+bitsandbytes>=0.41.0
+
+# Para algunos modelos
+protobuf>=3.20.0
