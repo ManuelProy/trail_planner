@@ -1,0 +1,145 @@
+# SN60K — planificador de 18 semanas
+
+Genera un macrociclo completo para la **Sierra Nevada 60K del 4 de abril de 2027**, con la
+**media de Getafe del 31 de enero** como test de paso, y lo escribe en el calendario de
+[Intervals.icu](https://intervals.icu). Desde ahí se sincroniza al **Suunto Race S**.
+
+No es un plan genérico: las zonas salen de tu media real de 1:27:00, la carga parte de tu
+CTL actual y cada sesión se emite como un workout estructurado con pasos y repeticiones que
+el reloj sabe interpretar.
+
+## Por qué Intervals.icu y no la API de Suunto
+
+La API de Suunto Cloud es **solo para partners**. No hay acceso personal para escribir
+entrenamientos en el reloj. El camino que funciona es:
+
+```
+sn60k.py  --HTTPS-->  Intervals.icu  --sync-->  Suunto app  -->  Race S
+```
+
+Intervals.icu sí tiene API abierta, guarda el calendario, calcula CTL/ATL/TSB y es la fuente
+de verdad. El reloj solo consume.
+
+## Requisitos
+
+- Python **3.9+**. Solo biblioteca estándar: no hay `pip install` que hacer.
+- Una API key de Intervals.icu (Settings → Developer) y tu athlete id (`iXXXXXX`).
+
+## Uso
+
+```bash
+git clone https://github.com/ManuelProy/trail_planner.git
+cd trail_planner
+
+export INTERVALS_API_KEY="tu-key"
+export INTERVALS_ATHLETE_ID="i793858"
+```
+
+Por defecto **no escribe nada**: imprime la tabla y sale.
+
+```bash
+python3 sn60k.py                       # las 18 semanas, en seco
+python3 sn60k.py --zonas               # de dónde salen los ritmos
+python3 sn60k.py --weeks 2             # solo las 2 primeras
+python3 sn60k.py --from-week 5 --weeks 3   # semanas 5, 6 y 7
+```
+
+Para escribir en el calendario:
+
+```bash
+python3 sn60k.py --from-week 2 --weeks 2 --push
+```
+
+El push es **idempotente**: cada evento lleva un `external_id` (`sn60k:fecha:slug`) y se
+envía con `upsertOnUid=true`. Relanzarlo actualiza en vez de duplicar. Los eventos viejos
+con prefijo `sn60k` que ya no están en el plan se borran, salvo que pases `--keep`.
+
+| Flag | Efecto |
+|---|---|
+| `--zonas` | Tabla de ritmos y pulso, y de dónde sale el umbral |
+| `--weeks N` | Limita el número de semanas generadas |
+| `--from-week N` | Empieza en la semana N (1-18) |
+| `--push` | Escribe en Intervals.icu. Sin esto, dry-run |
+| `--keep` | No borra los eventos `sn60k` huérfanos |
+
+## Qué se envía
+
+Cada evento es un workout estructurado, no una nota de texto:
+
+| Campo | Ejemplo | Para qué |
+|---|---|---|
+| `category` | `WORKOUT` / `RACE_A` / `RACE_B` | Tipo de evento |
+| `type` | `Run` / `WeightTraining` | Deporte |
+| `moving_time` | `3000` | Segundos, para que el reloj sepa la duración |
+| `load_target` | `40` | Carga objetivo, la que mueve CTL/ATL |
+| `external_id` | `sn60k:2026-11-30:fuerza-a-pesada` | Clave de idempotencia |
+| `tags` | `["SN60K","W01","BASE"]` | Filtro por semana y fase |
+| `description` | `4x6 sentadilla @40 kg` | Pasos estructurados o detalle de fuerza |
+
+## Cómo se calcula la carga
+
+Cada sesión declara sus segmentos como `(minutos, intensidad)`. La carga es el TSS clásico:
+
+```
+IF  = sqrt( Σ(min · IF²) / Σmin )
+TSS = horas · IF² · 100
+```
+
+Con eso se simula día a día el CTL (42 d), el ATL (7 d) y el TSB, partiendo de CTL 58 /
+ATL 61. La tabla del dry-run muestra el resultado: pico en la semana 13 con 643 de carga y
+10h17, y TSB de +28 antes de Getafe y +27 antes de Sierra Nevada.
+
+## Zonas
+
+Ancladas en la media de 1:27:00 (4:07/km). El umbral derivado es **4:02/km**; el 3:45/km
+que se usó en un principio era ritmo de 5K, no de hora.
+
+| Zona | Ritmo | %FCmax | Uso |
+|---|---|---|---|
+| Z1 | 5:02–6:12 | 50–60% | recuperación |
+| Z2 | 4:32–5:02 | 60–70% | base aeróbica |
+| Z3 | 4:15–4:32 | 70–80% | tempo |
+| Z4 | 4:02–4:15 | 80–90% | umbral |
+| Z5 | 3:48–4:02 | 90–100% | VO2max |
+
+## Estructura
+
+```
+sn60k.py                  entrada: python3 sn60k.py [opciones]
+trail_planner/
+  config.py               atleta, calendario, zonas, constantes
+  format.py               ritmos y tiempos
+  sessions.py             constructores: z1, z2, umbral, cuestas, b2b, gym...
+  plan.py                 las 18 semanas y el ensamblado de eventos
+  load.py                 CTL/ATL/TSB, tabla de zonas, lint de sintaxis
+  client.py               cliente HTTP de Intervals.icu
+  cli.py                  argumentos y flujo principal
+tests/test_plan.py        tests sin red
+```
+
+El plan se edita en `plan.py`: cada semana es un diccionario con `fase`, `dias` y los
+bloques de cada día. Cambiar un volumen es cambiar un número ahí.
+
+## Tests
+
+```bash
+python3 tests/test_plan.py       # sin dependencias
+python3 -m pytest -q             # si tienes pytest
+```
+
+Verifican el número de eventos, que todos lleven carga y duración, que las carreras estén
+categorizadas como `RACE_A`/`RACE_B`, que la sintaxis de los pasos sea válida y que la
+proyección dé 18 semanas.
+
+## Seguridad
+
+La API key **nunca** va en el repo. Va por variable de entorno. `.gitignore` cubre `.env`,
+`secrets.*` y `__pycache__`. Si alguna vez se pega una key en un chat o un commit, se rota.
+
+## Pendiente
+
+- Push real a Intervals.icu y verificación de que el reloj pinta los pasos.
+- Autorregulación: ajustar la semana siguiente con HRV o sensación si el ATL se desvía.
+- Workflow de GitHub Actions con `workflow_dispatch` para lanzar el push desde el móvil.
+- Revisar `legacy-v1`: contiene el `trail_planner_parametrized.py` anterior, por si hay
+  lógica pendiente de portar.

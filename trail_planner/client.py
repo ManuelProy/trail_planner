@@ -1,0 +1,71 @@
+"""Cliente minimo de la API de Intervals.icu."""
+
+import base64
+import json
+import os
+import sys
+import urllib.error
+import urllib.request
+from datetime import timedelta
+
+from .config import API, PREFIX, START
+
+# --- Cliente Intervals.icu ---------------------------------------------------
+
+
+def creds() -> tuple[str, str]:
+    key = os.getenv("INTERVALS_API_KEY", "")
+    ath = os.getenv("INTERVALS_ATHLETE_ID", "")
+    if not key:
+        try:
+            from google.colab import userdata  # type: ignore
+
+            key = userdata.get("INTERVALS_API_KEY") or ""
+            ath = ath or (userdata.get("INTERVALS_ATHLETE_ID") or "")
+        except Exception:
+            pass
+    if not key or not ath:
+        sys.exit("Faltan INTERVALS_API_KEY / INTERVALS_ATHLETE_ID")
+    return ath, key
+
+
+def call(method: str, path: str, athlete: str, key: str, body=None):
+    token = base64.b64encode(f"API_KEY:{key}".encode()).decode()
+    data = None if body is None else json.dumps(body).encode()
+    req = urllib.request.Request(
+        f"{API}/athlete/{athlete}{path}",
+        data=data,
+        method=method,
+        headers={"Authorization": f"Basic {token}", "Content-Type": "application/json"},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            raw = r.read()
+            return json.loads(raw) if raw else None
+    except urllib.error.HTTPError as e:
+        sys.exit(f"{method} {path} -> {e.code}: {e.read().decode()[:400]}")
+
+
+def push(events: list[dict], keep: bool) -> None:
+    athlete, key = creds()
+    oldest = START.isoformat()
+    newest = (START + timedelta(weeks=18)).isoformat()
+
+    if not keep:
+        existing = call("GET", f"/events?oldest={oldest}&newest={newest}", athlete, key) or []
+        # incluye los eventos del script antiguo, que no tenian external_id
+        doomed = [{"id": e["id"]} for e in existing
+                  if str(e.get("external_id", "")).startswith(PREFIX)
+                  or str(e.get("name", "")).startswith("SN60K")]
+        if doomed:
+            call("PUT", "/events/bulk-delete", athlete, key, doomed)
+            print(f"Borrados {len(doomed)} eventos previos")
+
+    created = call("POST", "/events/bulk", athlete, key, events)
+    bad = [e for e in created or [] if e.get("push_errors")]
+    print(f"Creados {len(created or [])} eventos, {len(bad)} con errores de push")
+    for e in bad[:10]:
+        print(f"  ! {e.get('start_date_local')} {e.get('name')}: "
+              f"{[p.get('message') for p in e['push_errors']]}")
+    if bad:
+        sys.exit(1)
