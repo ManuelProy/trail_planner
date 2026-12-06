@@ -74,9 +74,10 @@ python3 monitor.py --days 180
 python3 monitor.py --last 14       # tabla diaria de los últimos 14 días
 ```
 
-Muestra el último CTL/ATL/TSB, una tabla semanal con carga, CTL, ATL, TSB, ramp rate, FC
-en reposo y sueño, una tabla diaria y avisos cuando el TSB, el ramp rate, la FC en reposo
-o el sueño se salen de rango.
+Muestra un análisis de forma actual (estado, tendencia de CTL/ATL, carga y recomendación),
+el último CTL/ATL/TSB, una tabla semanal con carga, CTL, ATL, TSB, ramp rate, FC en reposo
+y sueño, una tabla diaria y avisos cuando el TSB, el ramp rate, la FC en reposo o el sueño
+se salen de rango.
 
 ## Qué se envía
 

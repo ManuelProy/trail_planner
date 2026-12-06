@@ -185,6 +185,22 @@ def test_monitor_resume_carga_semanal():
     assert weeks[1]["ramp"] == 3.0
 
 
+def test_monitor_analisis_de_forma():
+    import monitor
+
+    rows = [
+        {"id": "2026-11-01", "ctl": 20.0, "atl": 22.0},
+        {"id": "2026-11-15", "ctl": 22.0, "atl": 24.0},
+        {"id": "2026-11-29", "ctl": 26.0, "atl": 28.0},
+    ]
+    assert monitor._delta(rows, 14, "ctl") == 4.0
+    assert monitor._tendencia_ctl(4.0) == "construyendo"
+    assert monitor._tendencia_ctl(0.0) == "mantenimiento"
+    assert monitor._estado_tsb(-3.6) == "entrenamiento optimo"
+    assert monitor._estado_tsb(-35.0) == "riesgo alto (lesion o enfermedad)"
+    assert monitor._estado_ramp(6.0) == "construccion agresiva (vigilar)"
+
+
 if __name__ == "__main__":
     for nombre, fn in sorted(globals().items()):
         if nombre.startswith("test_") and callable(fn):

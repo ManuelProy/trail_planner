@@ -156,6 +156,107 @@ def print_weekly(weeks: list[dict]) -> None:
               f"{sueno:>8}")
 
 
+def _delta(rows: list[dict], days: int, field: str) -> float | None:
+    if not rows:
+        return None
+    last = rows[-1]
+    target = _fecha(last) - timedelta(days=days)
+    prev = None
+    for r in rows:
+        if _fecha(r) <= target:
+            prev = r
+        else:
+            break
+    if prev is None or prev.get(field) is None or last.get(field) is None:
+        return None
+    return last[field] - prev[field]
+
+
+def _tendencia_ctl(delta: float | None) -> str:
+    if delta is None:
+        return "sin datos"
+    if delta > 1.5:
+        return "construyendo"
+    if delta < -1.5:
+        return "descargando"
+    return "mantenimiento"
+
+
+def _tendencia_atl(delta: float | None) -> str:
+    if delta is None:
+        return "sin datos"
+    if delta > 3:
+        return "al alza"
+    if delta < -3:
+        return "bajando"
+    return "estable"
+
+
+def _semanas_completas(weeks: list[dict]) -> list[dict]:
+    hoy = date.today()
+    completas = [w for w in weeks if w["sunday"] < hoy]
+    return completas or weeks
+
+
+def _tendencia_carga(weeks: list[dict]) -> str:
+    completas = _semanas_completas(weeks)
+    if len(completas) < 4:
+        return "sin datos suficientes"
+    ultimas = [w["load"] for w in completas[-3:]]
+    previas = [w["load"] for w in completas[-6:-3]] or [w["load"] for w in completas[:-3]]
+    if not previas:
+        return "sin datos suficientes"
+    ahora = sum(ultimas) / len(ultimas)
+    antes = sum(previas) / len(previas)
+    if antes == 0:
+        return "sin datos suficientes"
+    pct = (ahora - antes) / antes * 100
+    if pct > 10:
+        return f"subiendo ({pct:+.0f}%)"
+    if pct < -10:
+        return f"bajando ({pct:+.0f}%)"
+    return f"estable ({pct:+.0f}%)"
+
+
+def print_analisis(rows: list[dict], weeks: list[dict]) -> None:
+    last = rows[-1]
+    ctl, atl, tsb = last.get("ctl"), last.get("atl"), _tsb(last)
+    ctl_28 = _delta(rows, 28, "ctl")
+    atl_7 = _delta(rows, 7, "atl")
+    ratio = atl / ctl if ctl and atl else None
+    completas = _semanas_completas(weeks)
+    ultima = completas[-1] if completas else None
+    media4 = _media([w["load"] for w in completas[-4:]]) if completas else None
+
+    print("\nAnalisis de forma actual")
+    print(f"Estado: {_estado_tsb(tsb).capitalize()} (TSB {_f(tsb, '+.1f')})")
+    print(f"Fitness: CTL {_f(ctl, '.1f')} | {_f(ctl_28, '+.1f')} en 28 d "
+          f"-> {_tendencia_ctl(ctl_28)}")
+    print(f"Fatiga: ATL {_f(atl, '.1f')} | {_f(atl_7, '+.1f')} en 7 d "
+          f"-> {_tendencia_atl(atl_7)}"
+          + (f" | ATL/CTL {ratio:.2f}" if ratio is not None else ""))
+    if ultima is not None:
+        print(f"Carga: ultima semana completa {ultima['load']:.0f} | "
+              f"media 4 sem {_f(media4, '.0f')} | {_tendencia_carga(weeks)}")
+
+    if tsb is None:
+        reco = "Faltan datos para calcular la forma."
+    elif tsb < -30:
+        reco = "Reduce carga y prioriza recuperacion."
+    elif tsb < -10:
+        reco = ("Sobrecarga funcional: mantén la carga si el plan lo pide, "
+                "pero vigila sueno, FC en reposo y molestias.")
+    elif tsb < 5:
+        reco = "Zona optima: puedes entrenar y construir carga de forma progresiva."
+    elif tsb < 15:
+        reco = "Frescura moderada: buen momento para calidad o un test."
+    elif tsb < 25:
+        reco = "Muy fresco: valido para taper o carrera."
+    else:
+        reco = "Transicion: si se mantiene, añade carga para no perder forma."
+    print(f"Recomendacion: {reco}")
+
+
 def print_alerts(rows: list[dict], weeks: list[dict]) -> None:
     if not rows:
         return
@@ -213,6 +314,7 @@ def main() -> None:
     print(f"Ramp rate:           {_f(ramp, '+.1f')} CTL/semana  ({_estado_ramp(ramp)})")
 
     weeks = weekly(rows)
+    print_analisis(rows, weeks)
     print_weekly(weeks)
     print_daily(rows, args.last)
     print_alerts(rows, weeks)
