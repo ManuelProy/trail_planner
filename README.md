@@ -102,6 +102,9 @@ que se usó en un principio era ritmo de 5K, no de hora.
 | Z4 | 4:02–4:15 | 80–90% | umbral |
 | Z5 | 3:48–4:02 | 90–100% | VO2max |
 
+Qué es cada sesión, a qué IF va y cómo se reparte la fuerza en cada mesociclo:
+**[docs/entrenamientos.md](docs/entrenamientos.md)**.
+
 ## Estructura
 
 ```
@@ -114,6 +117,7 @@ trail_planner/
   load.py                 CTL/ATL/TSB, tabla de zonas, lint de sintaxis
   client.py               cliente HTTP de Intervals.icu
   cli.py                  argumentos y flujo principal
+docs/entrenamientos.md    qué es cada sesión y la fuerza por mesociclo
 tests/test_plan.py        tests sin red
 ```
 
