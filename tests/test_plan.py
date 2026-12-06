@@ -167,6 +167,24 @@ def test_si_falla_el_push_no_borra():
     assert not any(method == "PUT" for method, _ in calls)
 
 
+def test_monitor_resume_carga_semanal():
+    import monitor
+
+    rows = [
+        {"id": "2026-11-30", "ctl": 58.0, "atl": 61.0, "ctlLoad": 100, "atlLoad": 100},
+        {"id": "2026-12-06", "ctl": 60.0, "atl": 62.0, "ctlLoad": 50, "atlLoad": 50},
+        {"id": "2026-12-07", "ctl": 61.0, "atl": 63.0, "ctlLoad": 80, "atlLoad": 80},
+        {"id": "2026-12-13", "ctl": 63.0, "atl": 64.0, "ctlLoad": 40, "atlLoad": 40},
+    ]
+    weeks = monitor.weekly(rows)
+    assert len(weeks) == 2
+    assert weeks[0]["load"] == 150
+    assert weeks[0]["tsb"] == -2.0
+    assert weeks[1]["load"] == 120
+    assert weeks[1]["tsb"] == -1.0
+    assert weeks[1]["ramp"] == 3.0
+
+
 if __name__ == "__main__":
     for nombre, fn in sorted(globals().items()):
         if nombre.startswith("test_") and callable(fn):

@@ -63,6 +63,21 @@ duplicadas que hayan quedado, se borran, salvo que pases `--keep`.
 | `--push` | Escribe en Intervals.icu. Sin esto, dry-run |
 | `--keep` | No borra los eventos `sn60k` huérfanos |
 
+## Monitorizar la carga
+
+`monitor.py` lee el wellness de Intervals.icu y resume la carga aguda (ATL), la crónica
+(CTL), la forma (TSB = CTL - ATL), el ramp rate y el descanso:
+
+```bash
+python3 monitor.py                 # últimos 90 días
+python3 monitor.py --days 180
+python3 monitor.py --last 14       # tabla diaria de los últimos 14 días
+```
+
+Muestra el último CTL/ATL/TSB, una tabla semanal con carga, CTL, ATL, TSB, ramp rate, FC
+en reposo y sueño, una tabla diaria y avisos cuando el TSB, el ramp rate, la FC en reposo
+o el sueño se salen de rango.
+
 ## Qué se envía
 
 Cada evento es un workout estructurado, no una nota de texto:
@@ -110,6 +125,7 @@ Qué es cada sesión, a qué IF va y cómo se reparte la fuerza en cada mesocicl
 
 ```
 sn60k.py                  entrada: python3 sn60k.py [opciones]
+monitor.py                resumen de CTL/ATL/TSB desde Intervals.icu
 trail_planner/
   config.py               atleta, calendario, zonas, constantes
   format.py               ritmos y tiempos
@@ -133,8 +149,8 @@ python3 -m pytest -q             # si tienes pytest
 ```
 
 Verifican el número de eventos, que todos lleven carga y duración, que las carreras estén
-categorizadas como `RACE_A`/`RACE_B`, que la sintaxis de los pasos sea válida y que la
-proyección dé 18 semanas.
+categorizadas como `RACE_A`/`RACE_B`, que la sintaxis de los pasos sea válida, que la
+proyección dé 18 semanas y que el resumen semanal de `monitor.py` cuadre.
 
 ## Seguridad
 
