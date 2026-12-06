@@ -6,9 +6,8 @@ import os
 import sys
 import urllib.error
 import urllib.request
-from datetime import timedelta
 
-from .config import API, PREFIX, START
+from .config import API, PREFIX
 
 # Cloudflare delante de intervals.icu devuelve 403 (error 1010) al User-Agent
 # por defecto de urllib, asi que hay que identificarse.
@@ -57,15 +56,19 @@ def call(method: str, path: str, athlete: str, key: str, body=None):
 
 def push(events: list[dict], keep: bool) -> None:
     athlete, key = creds()
-    oldest = START.isoformat()
-    newest = (START + timedelta(weeks=18)).isoformat()
+    # La limpieza se limita a las fechas que se estan escribiendo: un push
+    # parcial no debe borrar las semanas que ya estan en el calendario.
+    oldest = min(e["start_date_local"][:10] for e in events)
+    newest = max(e["start_date_local"][:10] for e in events)
 
     if not keep:
         existing = call("GET", f"/events?oldest={oldest}&newest={newest}", athlete, key) or []
+        ours = {e["external_id"] for e in events}
         # incluye los eventos del script antiguo, que no tenian external_id
         doomed = [{"id": e["id"]} for e in existing
-                  if str(e.get("external_id", "")).startswith(PREFIX)
-                  or str(e.get("name", "")).startswith("SN60K")]
+                  if (str(e.get("external_id", "")).startswith(PREFIX)
+                      or str(e.get("name", "")).startswith("SN60K"))
+                  and e.get("external_id") not in ours]
         if doomed:
             call("PUT", "/events/bulk-delete", athlete, key, doomed)
             print(f"Borrados {len(doomed)} eventos previos")
