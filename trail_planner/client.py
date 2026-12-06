@@ -10,6 +10,10 @@ from datetime import timedelta
 
 from .config import API, PREFIX, START
 
+# Cloudflare delante de intervals.icu devuelve 403 (error 1010) al User-Agent
+# por defecto de urllib, asi que hay que identificarse.
+UA = "sn60k/0.2 (+https://github.com/ManuelProy/trail_planner)"
+
 # --- Cliente Intervals.icu ---------------------------------------------------
 
 
@@ -36,7 +40,12 @@ def call(method: str, path: str, athlete: str, key: str, body=None):
         f"{API}/athlete/{athlete}{path}",
         data=data,
         method=method,
-        headers={"Authorization": f"Basic {token}", "Content-Type": "application/json"},
+        headers={
+            "Authorization": f"Basic {token}",
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+            "User-Agent": UA,
+        },
     )
     try:
         with urllib.request.urlopen(req, timeout=60) as r:
