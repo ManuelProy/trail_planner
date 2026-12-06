@@ -44,6 +44,129 @@ def test_umbral_coherente_con_la_media_de_1_27():
     assert 238 <= UMBRAL <= 245
 
 
+def test_eventos_llevan_uid_para_upsert():
+    for ev in build():
+        assert ev["uid"] == ev["external_id"], ev["name"]
+
+
+def _push_con(events, existing, created, keep=False):
+    """Ejecuta push contra un cliente falso y devuelve las llamadas hechas."""
+    from trail_planner import client as icu
+
+    calls = []
+    deleted = []
+
+    def fake_call(method, path, athlete, key, body=None):
+        calls.append((method, path, body))
+        if method == "GET":
+            return existing
+        if method == "POST":
+            return created
+        if method == "PUT" and path == "/events/bulk-delete":
+            deleted.extend(body)
+            return len(body)
+        raise AssertionError((method, path))
+
+    orig_creds, orig_call = icu.creds, icu.call
+    icu.creds = lambda: ("i1", "key")
+    icu.call = fake_call
+    try:
+        icu.push(events, keep=keep)
+    finally:
+        icu.creds, icu.call = orig_creds, orig_call
+    return calls, deleted
+
+
+def test_push_usa_uid_y_borra_duplicados_y_huerfanos():
+    events = [{
+        "start_date_local": "2026-11-30T18:30:00",
+        "name": "SN60K 01 - Trote",
+        "external_id": "sn60k:2026-11-30:trote",
+        "uid": "sn60k:2026-11-30:trote",
+    }]
+    existing = [
+        {"id": 10, "external_id": "sn60k:2026-11-30:trote", "name": "SN60K 01 - Trote"},
+        {"id": 11, "external_id": "sn60k:2026-11-30:trote", "name": "SN60K 01 - Trote"},
+        {"id": 12, "external_id": "sn60k:2026-11-29:viejo", "name": "SN60K 01 - Viejo"},
+        {"id": 13, "external_id": "otro", "name": "Otra cosa"},
+    ]
+    calls, deleted = _push_con(
+        events, existing,
+        created=[{"id": 10, "external_id": "sn60k:2026-11-30:trote"}],
+    )
+
+    post = [c for c in calls if c[0] == "POST"][0]
+    assert "upsertOnUid=true" in post[1], post[1]
+    assert post[2][0]["uid"] == "sn60k:2026-11-30:trote"
+    assert post[2][0]["id"] == 10, "debe reutilizar el id del evento existente"
+    assert deleted == [{"id": 11}, {"id": 12}]
+
+
+def test_push_reemplaza_eventos_viejos_sin_uid():
+    events = [{
+        "start_date_local": "2026-11-30T18:30:00",
+        "name": "SN60K 01 - Trote",
+        "external_id": "sn60k:2026-11-30:trote",
+        "uid": "sn60k:2026-11-30:trote",
+    }]
+    # El evento antiguo no tiene uid, asi que upsertOnUid crea uno nuevo.
+    existing = [{"id": 10, "external_id": "sn60k:2026-11-30:trote",
+                 "name": "SN60K 01 - Trote"}]
+    _, deleted = _push_con(
+        events, existing,
+        created=[{"id": 20, "external_id": "sn60k:2026-11-30:trote"}],
+    )
+    assert deleted == [{"id": 10}]
+
+
+def test_push_keep_no_borra_nada():
+    events = [{
+        "start_date_local": "2026-11-30T18:30:00",
+        "name": "SN60K 01 - Trote",
+        "external_id": "sn60k:2026-11-30:trote",
+        "uid": "sn60k:2026-11-30:trote",
+    }]
+    existing = [{"id": 10, "external_id": "sn60k:2026-11-30:trote",
+                 "name": "SN60K 01 - Trote"}]
+    calls, deleted = _push_con(events, existing, created=[{"id": 10}], keep=True)
+    assert deleted == []
+    assert not any(c[0] == "PUT" for c in calls)
+
+
+def test_si_falla_el_push_no_borra():
+    from trail_planner import client as icu
+
+    events = [{
+        "start_date_local": "2026-11-30T18:30:00",
+        "name": "SN60K 01 - Trote",
+        "external_id": "sn60k:2026-11-30:trote",
+        "uid": "sn60k:2026-11-30:trote",
+    }]
+    calls = []
+
+    def fake_call(method, path, athlete, key, body=None):
+        calls.append((method, path))
+        if method == "GET":
+            return [{"id": 10, "external_id": "sn60k:2026-11-30:trote",
+                     "name": "SN60K 01 - Trote"}]
+        raise SystemExit("fallo simulado")
+
+    orig_creds, orig_call = icu.creds, icu.call
+    icu.creds = lambda: ("i1", "key")
+    icu.call = fake_call
+    try:
+        try:
+            icu.push(events, keep=False)
+        except SystemExit:
+            pass
+        else:
+            raise AssertionError("push debio fallar")
+    finally:
+        icu.creds, icu.call = orig_creds, orig_call
+
+    assert not any(method == "PUT" for method, _ in calls)
+
+
 if __name__ == "__main__":
     for nombre, fn in sorted(globals().items()):
         if nombre.startswith("test_") and callable(fn):

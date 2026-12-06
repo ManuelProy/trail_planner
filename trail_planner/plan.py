@@ -175,12 +175,16 @@ def build(limit: int | None = None, from_week: int = 1) -> list[dict]:
             d = monday + timedelta(days=OFFSET[day])
             for s in sessions:
                 start = datetime.combine(d, HORA[day])
+                key = f"{PREFIX}:{d.isoformat()}:{slug(s.name)}"
                 ev = {
                     "start_date_local": start.strftime("%Y-%m-%dT%H:%M:%S"),
                     "name": f"SN60K {week['w']:02d} - {s.name}",
                     "moving_time": s.minutes * 60,
                     "load_target": s.carga,
-                    "external_id": f"{PREFIX}:{d.isoformat()}:{slug(s.name)}",
+                    # uid es la clave que Intervals.icu usa con upsertOnUid;
+                    # external_id se conserva para borrar y reconciliar.
+                    "uid": key,
+                    "external_id": key,
                     "tags": ["SN60K", f"W{week['w']:02d}", week["phase"]],
                 }
                 if s.race:

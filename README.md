@@ -50,9 +50,10 @@ Para escribir en el calendario:
 python3 sn60k.py --from-week 2 --weeks 2 --push
 ```
 
-El push es **idempotente**: cada evento lleva un `external_id` (`sn60k:fecha:slug`) y se
-envía con `upsertOnUid=true`. Relanzarlo actualiza en vez de duplicar. Los eventos viejos
-con prefijo `sn60k` que ya no están en el plan se borran, salvo que pases `--keep`.
+El push es **idempotente**: cada evento lleva un `uid` y un `external_id`
+(`sn60k:fecha:slug`) y se envía con `upsertOnUid=true`. Relanzarlo actualiza en vez de
+duplicar. Los eventos viejos con prefijo `sn60k` que ya no están en el plan, y las copias
+duplicadas que hayan quedado, se borran, salvo que pases `--keep`.
 
 | Flag | Efecto |
 |---|---|
@@ -72,7 +73,7 @@ Cada evento es un workout estructurado, no una nota de texto:
 | `type` | `Run` / `WeightTraining` | Deporte |
 | `moving_time` | `3000` | Segundos, para que el reloj sepa la duración |
 | `load_target` | `40` | Carga objetivo, la que mueve CTL/ATL |
-| `external_id` | `sn60k:2026-11-30:fuerza-a-pesada` | Clave de idempotencia |
+| `uid` / `external_id` | `sn60k:2026-11-30:fuerza-a-pesada` | Clave de idempotencia |
 | `tags` | `["SN60K","W01","BASE"]` | Filtro por semana y fase |
 | `description` | `4x6 sentadilla @40 kg` | Pasos estructurados o detalle de fuerza |
 

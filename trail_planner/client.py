@@ -60,24 +60,43 @@ def push(events: list[dict], keep: bool) -> None:
     # parcial no debe borrar las semanas que ya estan en el calendario.
     oldest = min(e["start_date_local"][:10] for e in events)
     newest = max(e["start_date_local"][:10] for e in events)
+    existing = call("GET", f"/events?oldest={oldest}&newest={newest}", athlete, key) or []
 
-    if not keep:
-        existing = call("GET", f"/events?oldest={oldest}&newest={newest}", athlete, key) or []
-        ours = {e["external_id"] for e in events}
-        # incluye los eventos del script antiguo, que no tenian external_id
-        doomed = [{"id": e["id"]} for e in existing
-                  if (str(e.get("external_id", "")).startswith(PREFIX)
-                      or str(e.get("name", "")).startswith("SN60K"))
-                  and e.get("external_id") not in ours]
-        if doomed:
-            call("PUT", "/events/bulk-delete", athlete, key, doomed)
-            print(f"Borrados {len(doomed)} eventos previos")
+    # Reutiliza el id del evento que ya esta en el calendario para que el
+    # bulk actualice ese mismo y no cree otra fila.
+    by_external = {}
+    for e in existing:
+        ext = str(e.get("external_id", ""))
+        if ext:
+            by_external.setdefault(ext, e)
+    for ev in events:
+        prev = by_external.get(ev["external_id"])
+        if prev and prev.get("id") is not None:
+            ev["id"] = prev["id"]
 
-    created = call("POST", "/events/bulk", athlete, key, events)
-    bad = [e for e in created or [] if e.get("push_errors")]
-    print(f"Creados {len(created or [])} eventos, {len(bad)} con errores de push")
+    # Con API key, upsert=true solo actualiza eventos creados por una app
+    # OAuth. La clave que si funciona es uid + upsertOnUid=true.
+    created = call("POST", "/events/bulk?upsertOnUid=true&updatePlanApplied=false",
+                   athlete, key, events) or []
+    bad = [e for e in created if e.get("push_errors")]
+    print(f"Creados/actualizados {len(created)} eventos, {len(bad)} con errores de push")
     for e in bad[:10]:
         print(f"  ! {e.get('start_date_local')} {e.get('name')}: "
               f"{[p.get('message') for p in e['push_errors']]}")
     if bad:
         sys.exit(1)
+
+    if keep or not created:
+        return
+
+    # Lo que no vuelve en la respuesta es un evento viejo, huerfano o una
+    # copia duplicada: se borra. Los eventos ajenos al plan no se tocan.
+    kept_ids = {str(e.get("id")) for e in created}
+    doomed = [{"id": e["id"]} for e in existing
+              if e.get("id") is not None
+              and str(e["id"]) not in kept_ids
+              and (str(e.get("external_id", "")).startswith(PREFIX)
+                   or str(e.get("name", "")).startswith("SN60K"))]
+    if doomed:
+        call("PUT", "/events/bulk-delete", athlete, key, doomed)
+        print(f"Borrados {len(doomed)} eventos previos/duplicados")
