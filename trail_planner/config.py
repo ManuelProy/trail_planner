@@ -1,5 +1,6 @@
 """Datos del atleta, calendario y zonas."""
 
+import os
 from datetime import date, time
 
 API = "https://intervals.icu/api/v1"
@@ -21,20 +22,26 @@ def _umbral_desde_media() -> int:
     return round(3600 / d60)
 
 
-UMBRAL = _umbral_desde_media()  # 4:02/km
-FC_MAX, FC_REP = 185, 41
-CTL_INICIAL, ATL_INICIAL = 58.0, 61.0
+_umbral_env = os.getenv("SN60K_UMBRAL")
+UMBRAL = int(_umbral_env) if _umbral_env else _umbral_desde_media()  # 4:02/km
+FC_MAX = int(os.getenv("SN60K_FC_MAX", 185))
+FC_REP = int(os.getenv("SN60K_FC_REP", 41))
+CTL_INICIAL = float(os.getenv("SN60K_CTL_INICIAL", 58.0))
+ATL_INICIAL = float(os.getenv("SN60K_ATL_INICIAL", 61.0))
 
 BANDAS = {"Z1": (0.65, 0.80), "Z2": (0.80, 0.89), "Z3": (0.89, 0.95),
           "Z4": (0.95, 1.00), "Z5": (1.00, 1.06)}
 HR_BANDAS = {"Z1": (50, 60), "Z2": (60, 70), "Z3": (70, 80), "Z4": (80, 90), "Z5": (90, 100)}
 
-IF_Z1 = UMBRAL / 345
-IF_Z2 = UMBRAL / 290
+# Intensidades relativas de cada zona. No dependen del umbral absoluto: las
+# sesiones se escriben por zona y el umbral solo cambia los ritmos mostrados.
+IF_Z1 = 0.701
+IF_Z2 = 0.834
 IF_TRAIL = 0.80
+IF_B2B = 0.78
 IF_CUESTAS = 0.95
-IF_UMBRAL = UMBRAL / 245
-IF_TEMPO = UMBRAL / 265
+IF_UMBRAL = 0.988
+IF_TEMPO = 0.913
 IF_RECTAS = 0.82
 IF_Z5 = 1.03
 

@@ -32,7 +32,8 @@ def creds() -> tuple[str, str]:
     return ath, key
 
 
-def call(method: str, path: str, athlete: str, key: str, body=None):
+def call(method: str, path: str, athlete: str, key: str, body=None, *,
+         exit_on_error: bool = True):
     token = base64.b64encode(f"API_KEY:{key}".encode()).decode()
     data = None if body is None else json.dumps(body).encode()
     req = urllib.request.Request(
@@ -51,7 +52,10 @@ def call(method: str, path: str, athlete: str, key: str, body=None):
             raw = r.read()
             return json.loads(raw) if raw else None
     except urllib.error.HTTPError as e:
-        sys.exit(f"{method} {path} -> {e.code}: {e.read().decode()[:400]}")
+        msg = f"{method} {path} -> {e.code}: {e.read().decode()[:400]}"
+        if exit_on_error:
+            sys.exit(msg)
+        raise RuntimeError(msg) from e
 
 
 def push(events: list[dict], keep: bool) -> None:

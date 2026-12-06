@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 
 from .config import (
-    IF_CUESTAS, IF_RECTAS, IF_TEMPO, IF_TRAIL, IF_UMBRAL, IF_Z1, IF_Z2, IF_Z5, UMBRAL,
+    IF_B2B, IF_CUESTAS, IF_RECTAS, IF_TEMPO, IF_TRAIL, IF_UMBRAL, IF_Z1, IF_Z2, IF_Z5, UMBRAL,
 )
 from .format import avg_if, fmt_pace
 
@@ -64,7 +64,7 @@ def umbral(reps: int, dur: int, rest: int = 2, zone: str = "Z4") -> S:
         "Enfriamiento\n- 10m Z1 Pace"
     )
     segs = [(15, IF_Z1), (reps * dur, IF_UMBRAL), (reps * rest, IF_Z1), (10, IF_Z1)]
-    return S(f"Umbral {reps}x{dur}' @ {fmt_pace(245)}/km", "Run",
+    return S(f"Umbral {reps}x{dur}' @ {fmt_pace(UMBRAL)}/km", "Run",
              int(sum(m for m, _ in segs)), avg_if(segs), desc)
 
 
@@ -75,7 +75,7 @@ def tempo(reps: int, dur: int) -> S:
         "Enfriamiento\n- 10m Z1 Pace"
     )
     segs = [(15, IF_Z1), (reps * dur, IF_TEMPO), (reps * 3, IF_Z1), (10, IF_Z1)]
-    return S(f"Tempo {reps}x{dur}' @ {fmt_pace(265)}/km", "Run",
+    return S(f"Tempo {reps}x{dur}' @ {fmt_pace(round(UMBRAL * 265 / 242))}/km", "Run",
              int(sum(m for m, _ in segs)), avg_if(segs), desc)
 
 
@@ -127,7 +127,7 @@ def gym_c() -> S:
 
 def b2b(m: int, dplus: int) -> S:
     desc = f"Terreno quebrado - {dplus} m D+\n- {m}m Z1 Pace"
-    return S(f"Doble tirada {m}'", "TrailRun", m, UMBRAL / 310, desc, dplus=dplus)
+    return S(f"Doble tirada {m}'", "TrailRun", m, IF_B2B, desc, dplus=dplus)
 
 
 def core() -> S:

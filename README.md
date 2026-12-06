@@ -79,6 +79,34 @@ el último CTL/ATL/TSB, una tabla semanal con carga, CTL, ATL, TSB, ramp rate, F
 y sueño, una tabla diaria y avisos cuando el TSB, el ramp rate, la FC en reposo o el sueño
 se salen de rango.
 
+## Calibrar umbrales y carga
+
+`calibrate.py` compara los umbrales del plan con los de Intervals.icu y muestra la carga
+real por hora frente a la del plan:
+
+```bash
+python3 calibrate.py
+python3 calibrate.py --days 180
+```
+
+No escribe nada. Imprime tu `threshold_pace` real (convertido de m/s a min/km), LTHR, FC
+máxima, el modelo de carga (`load_order`) y un factor orientativo de carga real vs plan
+para carrera, trail y fuerza.
+
+Para que el plan use tus ritmos, exporta los valores que sugiere:
+
+```bash
+export SN60K_UMBRAL="270"      # 4:30/km
+export SN60K_FC_MAX="190"
+export SN60K_FC_REP="42"
+export SN60K_CTL_INICIAL="26.6"
+export SN60K_ATL_INICIAL="30.2"
+```
+
+Las sesiones son por zona: `SN60K_UMBRAL` cambia los ritmos que se muestran y la tabla de
+`--zonas`, no la carga relativa. La diferencia de carga frente a Intervals suele venir de
+las cargas manuales de fuerza y del modelo de carga (HR o potencia).
+
 ## Qué se envía
 
 Cada evento es un workout estructurado, no una nota de texto:
@@ -127,6 +155,7 @@ Qué es cada sesión, a qué IF va y cómo se reparte la fuerza en cada mesocicl
 ```
 sn60k.py                  entrada: python3 sn60k.py [opciones]
 monitor.py                resumen de CTL/ATL/TSB desde Intervals.icu
+calibrate.py              umbrales y carga real vs plan
 trail_planner/
   config.py               atleta, calendario, zonas, constantes
   format.py               ritmos y tiempos
@@ -151,7 +180,8 @@ python3 -m pytest -q             # si tienes pytest
 
 Verifican el número de eventos, que todos lleven carga y duración, que las carreras estén
 categorizadas como `RACE_A`/`RACE_B`, que la sintaxis de los pasos sea válida, que la
-proyección dé 18 semanas y que el resumen semanal de `monitor.py` cuadre.
+proyección dé 18 semanas, que el resumen semanal de `monitor.py` cuadre y que
+`calibrate.py` convierta bien el ritmo y agregue la carga.
 
 ## Seguridad
 

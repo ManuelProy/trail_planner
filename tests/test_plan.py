@@ -201,6 +201,24 @@ def test_monitor_analisis_de_forma():
     assert monitor._estado_ramp(6.0) == "construccion agresiva (vigilar)"
 
 
+def test_calibra_convierte_ritmo_y_resume_carga():
+    import calibrate
+
+    assert abs(calibrate._mps_a_sec_km(3.7) - 270.27) < 0.1
+    assert calibrate._pace(270) == "4:30/km"
+    assert calibrate._num(None) == "-"
+
+    items = [
+        {"type": "Run", "moving_time": 3600, "icu_training_load": 60},
+        {"type": "Run", "moving_time": 1800, "icu_training_load": 20},
+    ]
+    resumen = calibrate._resumen(items, "type", "moving_time", "icu_training_load")
+    assert resumen["Run"]["n"] == 2
+    assert resumen["Run"]["horas"] == 1.5
+    assert resumen["Run"]["load"] == 80
+    assert resumen["Run"]["load_h"] == 80 / 1.5
+
+
 if __name__ == "__main__":
     for nombre, fn in sorted(globals().items()):
         if nombre.startswith("test_") and callable(fn):
