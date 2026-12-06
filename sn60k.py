@@ -34,9 +34,19 @@ RACE_HALF = date(2027, 1, 31)
 RACE_ULTRA = date(2027, 4, 4)
 
 # --- Datos del atleta --------------------------------------------------------
-PACE_REF = 225            # 3:45/km aportado por el atleta
-PACE_REF_ES_5K = True     # 3:45 como 5K (18:45) -> umbral 4:00 y media 1:26
-UMBRAL = 240 if PACE_REF_ES_5K else PACE_REF  # 4:00/km
+# Ancla: media maraton real en 1:27:00. Es el dato con menos ruido.
+HALF_TIME = 87 * 60       # s
+HALF_DIST = 21.0975       # km
+PACE_REF = 225            # 3:45/km aportado como "umbral"; ver --zonas
+
+
+def _umbral_desde_media() -> int:
+    """Ritmo sostenible 60' segun Riegel a partir de la media."""
+    d60 = HALF_DIST * (3600 / HALF_TIME) ** (1 / 1.06)
+    return round(3600 / d60)
+
+
+UMBRAL = _umbral_desde_media()  # 4:02/km
 FC_MAX, FC_REP = 185, 41
 CTL_INICIAL, ATL_INICIAL = 58.0, 61.0
 
@@ -286,7 +296,8 @@ PLAN: list[dict] = [
         "tue": [activacion(30)],
         "wed": [z1(30)],
         "thu": [S("Activacion final", "Run", 22, 0.70, "- 20m Z1 Pace\n\n2x\n- 1m Z4 Pace\n- 2m Z1 Pace")],
-        "sun": [race("MEDIA MARATON GETAFE", "RACE_B", 21.1, 87, 100, "Objetivo 1:27. Ritmo 4:07/km.")],
+        "sun": [race("MEDIA MARATON GETAFE", "RACE_B", 21.1, 85, 100,
+                              "Objetivo 1:25 (4:02/km). El 1:27 ya esta hecho.")],
     }),
     dict(w=10, phase="POST-GETAFE", days={
         "tue": [z1(30)],
@@ -375,10 +386,16 @@ def slug(text: str) -> str:
     return "".join(out).strip("-")
 
 
-def build(limit: int | None = None) -> list[dict]:
+def _semanas(limit: int | None = None, from_week: int = 1) -> list[tuple[dict, date]]:
+    sel = PLAN[from_week - 1:]
+    if limit:
+        sel = sel[:limit]
+    return [(w, START + timedelta(weeks=w["w"] - 1)) for w in sel]
+
+
+def build(limit: int | None = None, from_week: int = 1) -> list[dict]:
     events = []
-    for week in (PLAN[:limit] if limit else PLAN):
-        monday = START + timedelta(weeks=week["w"] - 1)
+    for week, monday in _semanas(limit, from_week):
         for day, sessions in week["days"].items():
             d = monday + timedelta(days=OFFSET[day])
             for s in sessions:
@@ -415,16 +432,15 @@ def build(limit: int | None = None) -> list[dict]:
 
 
 def tabla_zonas() -> None:
-    print(f"Referencia aportada: {fmt_pace(PACE_REF)}/km\n")
-    print(f"{'Si ese ritmo es...':<20}{'Umbral':<10}{'Media equivalente'}")
-    print("-" * 50)
-    for nombre, t_ref in (("5K (18:45)", 18.75), ("10K (37:30)", 37.5), ("60' (umbral)", 60.0)):
-        d = t_ref * 60 / PACE_REF
-        d60 = d * (60 / t_ref) ** (1 / 1.06)
-        umb = 3600 / d60  # s/km
-        half = t_ref * (21.0975 / d) ** 1.06
-        usado = "  <- usado" if (nombre.startswith("5K") and PACE_REF_ES_5K) else ""
-        print(f"{nombre:<18}{fmt_pace(umb) + '/km':<10}{fmt_time(half * 60)}{usado}")
+    p_half = HALF_TIME / HALF_DIST
+    print(f"Ancla: media {fmt_time(HALF_TIME)} ({fmt_pace(p_half)}/km)")
+    print(f"Umbral derivado: {fmt_pace(UMBRAL)}/km\n")
+    print(f"{'Distancia':<12}{'Ritmo':<12}Marca")
+    print("-" * 36)
+    for nombre, km in (("5K", 5.0), ("10K", 10.0), ("Media", HALF_DIST)):
+        t = HALF_TIME * (km / HALF_DIST) ** 1.06
+        print(f"{nombre:<12}{fmt_pace(t / km) + '/km':<12}{fmt_time(t)}")
+    print(f"\n3:45/km que diste como umbral = ritmo de 5K, no de 60'.")
 
     print(f"\nZonas con umbral {fmt_pace(UMBRAL)}/km (FC max {FC_MAX} / reposo {FC_REP})\n")
     print(f"{'Zona':<5}{'Ritmo/km':<15}{'%FCmax':<9}{'FC Karvonen':<13}Uso")
@@ -437,7 +453,8 @@ def tabla_zonas() -> None:
         fc = (f"{round(FC_REP + p_lo / 100 * (FC_MAX - FC_REP))}-"
               f"{round(FC_REP + p_hi / 100 * (FC_MAX - FC_REP))}")
         print(f"{z:<5}{ritmo:<15}{f'{p_lo}-{p_hi}%':<9}{fc:<13}{uso[z]}")
-    print("\nObjetivo Getafe 1:27 = 4:07/km, en el borde alto de Z4. Coherente.")
+    print(f"\nGetafe a 1:27 = {fmt_pace(p_half)}/km, dentro de Z4. Ya lo has hecho: "
+          f"1:25 ({fmt_pace(p_half * 0.978)}/km) es el siguiente escalon.")
 
 
 def daily_load(events: list[dict]) -> dict[date, int]:
@@ -448,13 +465,15 @@ def daily_load(events: list[dict]) -> dict[date, int]:
     return out
 
 
-def project(events: list[dict], limit: int | None = None) -> tuple[list[dict], dict[date, float]]:
+def project(events: list[dict], limit: int | None = None,
+            from_week: int = 1) -> tuple[list[dict], dict[date, float]]:
     loads = daily_load(events)
     rows, prev_ctl = [], None
-    end_day = max(loads) if loads else START
+    start_day = START + timedelta(weeks=from_week - 1)
+    end_day = max(loads) if loads else start_day
     tsb_before: dict[date, float] = {}
     ctl, atl = CTL_INICIAL, ATL_INICIAL
-    d = START
+    d = start_day
     while d <= end_day:
         tsb_before[d] = ctl - atl
         load = loads.get(d, 0)
@@ -462,8 +481,7 @@ def project(events: list[dict], limit: int | None = None) -> tuple[list[dict], d
         atl += (load - atl) / 7
         d += timedelta(days=1)
 
-    for week in (PLAN[:limit] if limit else PLAN):
-        monday = START + timedelta(weeks=week["w"] - 1)
+    for week, monday in _semanas(limit, from_week):
         load = mins = dplus = 0
         for i in range(7):
             day = monday + timedelta(days=i)
@@ -471,7 +489,7 @@ def project(events: list[dict], limit: int | None = None) -> tuple[list[dict], d
             for s in week["days"].get(list(OFFSET)[i], []):
                 mins += s.minutes
                 dplus += s.dplus
-        end_ctl = _ctl_at(loads, monday + timedelta(days=6))
+        end_ctl = _ctl_at(loads, monday + timedelta(days=6), start_day)
         rows.append(
             dict(
                 w=week["w"],
@@ -490,9 +508,9 @@ def project(events: list[dict], limit: int | None = None) -> tuple[list[dict], d
     return rows, tsb_before
 
 
-def _walk(loads: dict[date, int], until: date) -> tuple[float, float]:
+def _walk(loads: dict[date, int], until: date, start: date = START) -> tuple[float, float]:
     ctl, atl = CTL_INICIAL, ATL_INICIAL
-    d = START
+    d = start
     while d <= until:
         load = loads.get(d, 0)
         ctl += (load - ctl) / 42
@@ -501,8 +519,8 @@ def _walk(loads: dict[date, int], until: date) -> tuple[float, float]:
     return ctl, atl
 
 
-def _ctl_at(loads: dict[date, int], d: date) -> float:
-    return _walk(loads, d)[0]
+def _ctl_at(loads: dict[date, int], d: date, start: date = START) -> float:
+    return _walk(loads, d, start)[0]
 
 
 def lint(events: list[dict]) -> list[str]:
@@ -643,14 +661,16 @@ def main() -> None:
     ap.add_argument("--dump", action="store_true", help="imprimir el JSON completo")
     ap.add_argument("--weeks", type=int, help="limitar a las N primeras semanas (prueba)")
     ap.add_argument("--zonas", action="store_true", help="imprimir zonas y salir")
+    ap.add_argument("--from-week", type=int, default=1,
+                    help="empezar en la semana N (mantiene las fechas de carrera)")
     args = ap.parse_args()
 
     if args.zonas:
         tabla_zonas()
         return
 
-    events = build(args.weeks)
-    rows, tsb_before = project(events, args.weeks)
+    events = build(args.weeks, args.from_week)
+    rows, tsb_before = project(events, args.weeks, args.from_week)
     report(rows, events, tsb_before)
 
     problems = lint(events)
