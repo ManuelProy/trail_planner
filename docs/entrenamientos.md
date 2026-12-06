@@ -23,6 +23,19 @@ mesociclo (`PICO`), así que puedes filtrar en Intervals por cualquiera de los t
 | Rectas | 20" a tope | 0.82 | Dentro de un rodaje | Neuromuscular, sin fatiga |
 | Activación | Z1 + 4 rectas | — | Vísperas | Despertar sin cargar |
 
+Estructura de las sesiones de calidad:
+
+| Sesión | Calentamiento | Principal | Recuperación | Enfriamiento |
+|---|---|---|---|---|
+| Umbral | 15' Z1 | 4 × 8' Z4 | 2' Z1 entre series | 10' Z1 |
+| Cuestas | 15' Z1 | 6 × 3' Z4 al 10% | 2' Z1 bajando | 10' Z1 |
+| Tempo | 15' Z1 | 2 × 15' Z3 | 3' Z1 | 10' Z1 |
+| Rectas | — | 6 × 20" Z5 | 60" Z1 | — |
+| Activación | 30' Z1 | 4 × 20" Z5 | 60" Z1 | — |
+
+Las repeticiones de cada sesión están en el nombre del evento (`SN60K 03 - Umbral 3x10' @
+4:05/km`), así que en el reloj ves la dosis exacta sin abrir nada.
+
 Detalles que no se ven en la tabla:
 
 - **Cuestas.** El desnivel no se inventa: se estima a 167 m/min de recorrido y se aplica
@@ -51,12 +64,23 @@ Detalles que no se ven en la tabla:
 
 Lunes. 50 min, RPE 7-8, carga 40.
 
-```
-4x6  sentadilla trasera @40 kg
-4x8  peso muerto rumano a 1 pie
-3x10 sentadilla búlgara
-3x12 gemelo sóleo
-```
+| # | Ejercicio | Series × reps | Carga | Descanso | Qué entrena |
+|---|---|---|---|---|---|
+| 1 | Sentadilla trasera | 4 × 6 | 40 kg | 2'30" | Cuádriceps, glúteo, rigidez de rodilla |
+| 2 | Peso muerto rumano a una pierna | 4 × 8 por lado | RPE 7 | 90" | Isquios, glúteo, equilibrio |
+| 3 | Sentadilla búlgara | 3 × 10 por lado | RPE 7 | 90" | Cuádriceps unilateral, cadera |
+| 4 | Gemelo sóleo | 3 × 12 | RPE 8 | 60" | Sóleo y tendón de Aquiles |
+
+Técnica:
+
+- **Sentadilla.** Baja hasta el muslo paralelo o algo por debajo. Rodilla en línea con el
+  pie, peso repartido en todo el pie, subida sin rebote.
+- **Peso muerto a una pierna.** Cadera hacia atrás, espalda neutra, la pierna libre atrás
+  como contrapeso. Si pierdes el equilibrio, apoya una mano.
+- **Búlgara.** Pie trasero en un banco, torso ligeramente adelantado, carga en el talón de
+  la pierna delantera.
+- **Sóleo.** Rodilla flexionada (sentado o en un step), recorrido completo y una pausa de
+  un segundo arriba. De pie con la rodilla recta trabajas el gastrocnemio, no el sóleo.
 
 Fuerza máxima relativa y rigidez tendinosa. Es la sesión que hace que la zancada no se
 descomponga en la hora 5. RPE 7-8 son 2-3 repeticiones en recámara: no es al fallo.
@@ -67,12 +91,21 @@ Semanas: 1, 2, 3, 5, 6, 7, 12.
 
 45 min, RPE 6-7, carga 35.
 
-```
-3x8   sentadilla tempo 3-1-3
-4x10  step-down excéntrico
-3x12  gemelo excéntrico
-3x30s core antirrotación
-```
+| # | Ejercicio | Series × reps | Tempo | Descanso | Qué entrena |
+|---|---|---|---|---|---|
+| 1 | Sentadilla tempo | 3 × 8 | 3-1-3 | 2' | Control excéntrico, tendón rotuliano |
+| 2 | Step-down excéntrico | 4 × 10 por lado | 3" de bajada | 90" | Cuádriceps en frenada, control de rodilla |
+| 3 | Gemelo excéntrico | 3 × 12 | 3" de bajada | 60" | Aquiles y sóleo |
+| 4 | Core antirrotación | 3 × 30 s por lado | — | 45" | Oblicuos, estabilidad del tronco |
+
+Técnica:
+
+- **Tempo 3-1-3.** Tres segundos bajando, uno de pausa abajo, tres subiendo. Si no
+  controlas la bajada, baja la carga antes que las series.
+- **Step-down.** Baja de un cajón de 20-30 cm a una pierna, muy lento, sin dejar caer la
+  cadera. Toca el suelo con el talón y vuelve a subir.
+- **Gemelo excéntrico.** Sube con las dos piernas, baja con una sola en tres segundos.
+- **Antirrotación.** Pallof press o banda lateral; el objetivo es no girar el tronco.
 
 Prepara el cuádriceps y el tendón rotuliano para el daño de las bajadas. Sustituye a la A
 en el bloque específico, justo cuando el desnivel manda.
@@ -83,22 +116,49 @@ Semanas: 11, 13, 15. La última fuerza de la temporada es la del 15, antes del t
 
 Miércoles. 30 min, RPE 6, carga 25.
 
-```
-3x8   step-down
-3x10  split squat
-3x10  pallof press
-3x40s plancha lateral
-```
+| # | Ejercicio | Series × reps | Carga | Descanso | Qué entrena |
+|---|---|---|---|---|---|
+| 1 | Step-down | 3 × 8 por lado | peso corporal | 60" | Control de rodilla en frenada |
+| 2 | Split squat | 3 × 10 por lado | RPE 6 | 60" | Cuádriceps y glúteo unilateral |
+| 3 | Pallof press | 3 × 10 por lado | banda o polea | 45" | Antirrotación, core |
+| 4 | Plancha lateral | 3 × 40 s por lado | — | 30" | Oblicuos y glúteo medio |
 
 Estabilidad de cadera y rodilla, prevención de lesión, y cuesta poca fatiga. Por eso es la
-única que aguanta hasta el pico.
+única que aguanta hasta el pico. Es una sesión de control, no de fuerza: si acabas
+reventado, has ido demasiado fuerte.
 
 Semanas: 1, 2, 3, 5, 6, 7, 11, 12 y 13.
 
 ### Core + movilidad
 
-25 min, RPE 4-5, carga 15. Tres rondas de plancha, dead bug y movilidad de cadera. Solo en
-las descargas (4, 8, 14): mantiene el hábito sin cargar nada.
+25 min, RPE 4-5, carga 15. Tres rondas de:
+
+| Ejercicio | Dosis |
+|---|---|
+| Plancha frontal | 30-40 s |
+| Dead bug | 10 por lado |
+| Movilidad de cadera | 5 por lado (90/90 o zancada con rotación) |
+
+Solo en las descargas (4, 8, 14): mantiene el hábito sin cargar nada.
+
+### Cómo progresa la carga
+
+El esquema de series y repeticiones no cambia dentro de cada bloque: lo que sube es el
+peso. La regla es simple:
+
+- Si completas todas las series con RPE ≤ 7 y la técnica aguanta, **+2,5 kg** la semana
+  siguiente.
+- Si no llegas a las repeticiones con técnica limpia, **-2,5 kg** y repites.
+- En la semana de descarga no hay fuerza, así que al volver repites la carga de la semana
+  anterior, no la subes.
+
+El paso de A a B no es una progresión de carga: es un cambio de estímulo. La B se hace más
+ligera a propósito, porque llega cuando el volumen de carrera es el más alto de la
+temporada.
+
+Ojo: el script envía hoy la misma carga (40 kg) en la semana 1 y en la 12. Si quieres que
+el peso progrese semana a semana en el calendario, hay que parametrizar `gym_a()` con los
+kilos por semana. Se hace, pero es un cambio de código, no de documento.
 
 ## Por mesociclo
 
