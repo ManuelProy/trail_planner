@@ -110,8 +110,9 @@ def main() -> None:
               f"load_order {s.get('load_order', '-')} | "
               f"hr_load_type {s.get('hr_load_type', '-')}")
     prof = settings.get("profile") or {}
-    print(f"  Perfil: resting HR {prof.get('icu_resting_hr', '-')} | "
-          f"peso {prof.get('weight', '-')}")
+    athlete = prof.get("athlete") or prof
+    print(f"  Perfil: resting HR {athlete.get('icu_resting_hr', '-')} | "
+          f"peso {athlete.get('weight', '-')}")
 
     acts = fetch_activities(args.days)
     real = _resumen(acts, "type", "moving_time", "icu_training_load")
@@ -131,7 +132,7 @@ def main() -> None:
     trail = settings.get("TrailRun") or {}
     tp = _mps_a_sec_km(run.get("threshold_pace") or trail.get("threshold_pace"))
     max_hr = run.get("max_hr") or trail.get("max_hr")
-    resting = prof.get("icu_resting_hr")
+    resting = athlete.get("icu_resting_hr")
     wellness = settings.get("wellness") or []
     last_w = wellness[-1] if wellness else {}
 
