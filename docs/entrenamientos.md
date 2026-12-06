@@ -69,6 +69,7 @@ Lunes. 50 min, RPE 7-8, carga 40.
 |---|---|---|---|---|---|
 | 1 | Sentadilla trasera | 4 × 6 | 40 kg | 2'30" | Cuádriceps, glúteo, rigidez de rodilla |
 | 2 | Peso muerto rumano a una pierna | 4 × 8 por lado | RPE 7 | 90" | Isquios, glúteo, equilibrio |
+https://youtube.com/shorts/Ee1eEIRZE44?is=pGgGDQtMLs6zxVzv
 | 3 | Sentadilla búlgara | 3 × 10 por lado | RPE 7 | 90" | Cuádriceps unilateral, cadera |
 | 4 | Gemelo sóleo | 3 × 12 | RPE 8 | 60" | Sóleo y tendón de Aquiles |
 
