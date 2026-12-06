@@ -23,7 +23,7 @@ mesociclo (`PICO`), así que puedes filtrar en Intervals por cualquiera de los t
 | Rectas | 20" a tope | 0.82 | Dentro de un rodaje | Neuromuscular, sin fatiga |
 | Activación | Z1 + 4 rectas | — | Vísperas | Despertar sin cargar |
 
-Estructura de las sesiones de calidad:
+Estructura de las sesiones de calidad (dosis de la semana 1 como ejemplo):
 
 | Sesión | Calentamiento | Principal | Recuperación | Enfriamiento |
 |---|---|---|---|---|
@@ -33,8 +33,9 @@ Estructura de las sesiones de calidad:
 | Rectas | — | 6 × 20" Z5 | 60" Z1 | — |
 | Activación | 30' Z1 | 4 × 20" Z5 | 60" Z1 | — |
 
-Las repeticiones de cada sesión están en el nombre del evento (`SN60K 03 - Umbral 3x10' @
-4:05/km`), así que en el reloj ves la dosis exacta sin abrir nada.
+Las dosis cambian por semana: la tabla muestra la forma de la sesión, no un valor fijo.
+La dosis exacta de cada semana va en el nombre del evento
+(`SN60K 03 - Umbral 3x10' @ 4:05/km`), así que en el reloj la ves sin abrir nada.
 
 Detalles que no se ven en la tabla:
 
