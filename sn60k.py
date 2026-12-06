@@ -1,0 +1,573 @@
+#!/usr/bin/env python3
+"""Planificador SN60K -> Intervals.icu -> Suunto.
+
+Genera el macrociclo de 18 semanas como eventos estructurados en el calendario
+de Intervals.icu, con carga objetivo por sesion, y proyecta CTL/ATL/TSB.
+
+Uso:
+    python sn60k.py                  # dry-run: tabla semanal + muestra de payload
+    python sn60k.py --push           # borra y reescribe las 18 semanas
+    python sn60k.py --push --keep    # solo crea lo que falta (no borra)
+
+Credenciales (nunca en el codigo):
+    INTERVALS_API_KEY, INTERVALS_ATHLETE_ID  (entorno o Colab userdata)
+"""
+
+from __future__ import annotations
+
+import argparse
+import base64
+import json
+import os
+import re
+import sys
+import urllib.error
+import urllib.request
+from dataclasses import dataclass
+from datetime import date, datetime, time, timedelta
+
+API = "https://intervals.icu/api/v1"
+START = date(2026, 11, 30)  # lunes
+PREFIX = "sn60k"
+RACE_HALF = date(2027, 1, 31)
+RACE_ULTRA = date(2027, 4, 4)
+
+CTL_INICIAL = 55.0
+ATL_INICIAL = 50.0
+
+HORA = {
+    "mon": time(18, 30),
+    "tue": time(18, 30),
+    "wed": time(19, 0),
+    "thu": time(18, 30),
+    "fri": time(18, 0),
+    "sat": time(8, 30),
+    "sun": time(9, 0),
+}
+OFFSET = {"mon": 0, "tue": 1, "wed": 2, "thu": 3, "fri": 4, "sat": 5, "sun": 6}
+
+
+@dataclass
+class S:
+    name: str
+    type: str
+    minutes: int
+    if_: float
+    desc: str
+    dplus: int = 0
+    load: int | None = None
+    distance: float | None = None
+    race: str | None = None
+
+    @property
+    def carga(self) -> int:
+        if self.load is not None:
+            return self.load
+        return round(self.minutes / 60 * self.if_**2 * 100)
+
+
+# --- Constructores de sesion -------------------------------------------------
+# Las descripciones usan la sintaxis nativa de Intervals.icu: linea "- <dur> <obj>",
+# cabeceras sin guion y bloque de repeticiones rodeado de lineas en blanco.
+
+
+def z1(m: int) -> S:
+    return S(f"Trote {m}'", "Run", m, 0.62, f"- {m}m Z1 Pace")
+
+
+def z2(m: int, name: str | None = None) -> S:
+    return S(name or f"Rodaje {m}'", "Run", m, 0.72, f"- {m}m Z2 Pace")
+
+
+def trail(m: int, dplus: int, name: str | None = None) -> S:
+    desc = f"Terreno quebrado - {dplus} m D+\n- {m}m Z2 Pace"
+    return S(name or f"Tirada {m // 60}h{m % 60:02d}", "TrailRun", m, 0.75, desc, dplus)
+
+
+def cuestas(reps: int, dur: int, zone: str, pct: int) -> S:
+    desc = (
+        "Calentamiento\n- 15m Z1 Pace\n\n"
+        f"Principal {reps}x\n- {dur}m {zone} Pace\n- 2m Z1 Pace\n\n"
+        "Enfriamiento\n- 10m Z1 Pace"
+    )
+    mins = 25 + reps * (dur + 2)
+    # ~10 km/h de subida: 167 m/min de recorrido, el D+ es el porcentaje de esa distancia
+    dplus = round(reps * dur * 167 * pct / 100)
+    return S(f"Cuestas {reps}x{dur}' al {pct}%", "Run", mins, 0.85, desc, dplus=dplus)
+
+
+def umbral(reps: int, dur: int, rest: int = 2, zone: str = "Z4") -> S:
+    desc = (
+        "Calentamiento\n- 15m Z1 Pace\n\n"
+        f"Principal {reps}x\n- {dur}m {zone} Pace\n- {rest}m Z1 Pace\n\n"
+        "Enfriamiento\n- 10m Z1 Pace"
+    )
+    mins = 25 + reps * (dur + rest)
+    return S(f"Umbral {reps}x{dur}'", "Run", mins, 0.90, desc)
+
+
+def tempo(reps: int, dur: int) -> S:
+    desc = (
+        "Calentamiento\n- 15m Z1 Pace\n\n"
+        f"Principal {reps}x\n- {dur}m Z3 Pace\n- 3m Z1 Pace\n\n"
+        "Enfriamiento\n- 10m Z1 Pace"
+    )
+    mins = 25 + reps * (dur + 3)
+    return S(f"Tempo {reps}x{dur}'", "Run", mins, 0.86, desc)
+
+
+def rectas(base: int, n: int = 6) -> S:
+    desc = (
+        f"- {base}m Z2 Pace\n\n"
+        f"Rectas {n}x\n- 20s Z5 Pace\n- 60s Z1 Pace"
+    )
+    return S(f"Rodaje {base}' + {n}x20\"", "Run", base + round(n * 80 / 60), 0.74, desc)
+
+
+def activacion(m: int, n: int = 4) -> S:
+    desc = f"- {m}m Z1 Pace\n\nRectas {n}x\n- 20s Z5 Pace\n- 60s Z1 Pace"
+    return S(f"Activacion {m}' + rectas", "Run", m + round(n * 80 / 60), 0.66, desc)
+
+
+def gym_a() -> S:
+    desc = (
+        "Fuerza pesada (RPE 7-8)\n"
+        "4x6 sentadilla trasera @40 kg\n"
+        "4x8 peso muerto rumano a 1 pie\n"
+        "3x10 sentadilla bulgara\n"
+        "3x12 gemelo soleo"
+    )
+    return S("Fuerza A - pesada", "WeightTraining", 50, 0.0, desc, load=40)
+
+
+def gym_b() -> S:
+    desc = (
+        "Fuerza excentrica (RPE 6-7)\n"
+        "3x8 sentadilla tempo 3-1-3\n"
+        "4x10 step-down excentrico\n"
+        "3x12 gemelo excentrico\n"
+        "3x30s core antirrotacion"
+    )
+    return S("Fuerza B - excentrica", "WeightTraining", 45, 0.0, desc, load=35)
+
+
+def core() -> S:
+    desc = "Core y movilidad (RPE 4-5)\n3 rondas: plancha, dead bug, movilidad cadera"
+    return S("Core + movilidad", "WeightTraining", 25, 0.0, desc, load=15)
+
+
+def race(name: str, kind: str, km: float, mins: int, dplus: int, note: str) -> S:
+    return S(
+        name,
+        "TrailRun" if km > 25 else "Run",
+        mins,
+        0.80 if km > 25 else 0.95,
+        note,
+        dplus=dplus,
+        distance=km * 1000,
+        race=kind,
+    )
+
+
+# --- Macrociclo --------------------------------------------------------------
+# Correcciones respecto al plan original: W11 3h/900 (era 3h30/1200),
+# W13 4h15/1600 (era 4h30/1800), W15 4h30/1800 (era 5h/2000, demasiado tarde).
+
+PLAN: list[dict] = [
+    dict(w=1, phase="BASE", days={
+        "mon": [z1(40), gym_a()],
+        "tue": [umbral(4, 8)],
+        "wed": [z2(60)],
+        "thu": [cuestas(6, 3, "Z4", 10)],
+        "sat": [trail(90, 300)],
+    }),
+    dict(w=2, phase="BASE", days={
+        "mon": [z1(40), gym_a()],
+        "tue": [umbral(5, 6)],
+        "wed": [z2(70)],
+        "thu": [cuestas(8, 3, "Z3", 12)],
+        "sat": [trail(110, 400)],
+    }),
+    dict(w=3, phase="BASE", days={
+        "mon": [z1(40), gym_a()],
+        "tue": [umbral(3, 10, rest=3)],
+        "wed": [z2(70)],
+        "thu": [cuestas(4, 5, "Z4", 10)],
+        "sat": [trail(130, 500)],
+    }),
+    dict(w=4, phase="DESCARGA", days={
+        "mon": [z1(30), core()],
+        "wed": [z2(45)],
+        "thu": [cuestas(5, 3, "Z3", 8)],
+        "sat": [trail(90, 200)],
+    }),
+    dict(w=5, phase="BASE", days={
+        "mon": [z1(40), gym_a()],
+        "tue": [cuestas(6, 4, "Z4", 12)],
+        "wed": [z2(70)],
+        "thu": [tempo(2, 15)],
+        "sat": [trail(150, 600)],
+    }),
+    dict(w=6, phase="BASE", days={
+        "mon": [z1(40), gym_a()],
+        "tue": [cuestas(8, 3, "Z3-Z4", 15)],
+        "wed": [z2(75)],
+        "thu": [rectas(60)],
+        "sat": [trail(180, 800)],
+    }),
+    dict(w=7, phase="BASE", days={
+        "mon": [z1(40), gym_a()],
+        "tue": [umbral(3, 12, rest=3, zone="Z3-Z4")],
+        "wed": [z2(75)],
+        "thu": [cuestas(5, 4, "Z4", 10)],
+        "sat": [trail(150, 600)],
+    }),
+    dict(w=8, phase="DESCARGA", days={
+        "mon": [z1(30), core()],
+        "wed": [z2(45)],
+        "thu": [umbral(4, 3)],
+        "sat": [rectas(45, 4)],
+    }),
+    dict(w=9, phase="GETAFE", days={
+        "tue": [activacion(30)],
+        "wed": [z1(30)],
+        "thu": [S("Activacion final", "Run", 22, 0.70, "- 20m Z1 Pace\n\n2x\n- 1m Z4 Pace\n- 2m Z1 Pace")],
+        "sun": [race("MEDIA MARATON GETAFE", "RACE_B", 21.1, 87, 100, "Objetivo 1:27. Ritmo 4:07/km.")],
+    }),
+    dict(w=10, phase="POST-GETAFE", days={
+        "tue": [z1(30)],
+        "thu": [z1(40)],
+        "fri": [z1(30)],
+        "sat": [S("Trail suave", "TrailRun", 60, 0.68, "Terreno plano\n- 60m Z1 Pace")],
+    }),
+    dict(w=11, phase="ESPECIFICO", days={
+        "mon": [z1(40), gym_b()],
+        "tue": [cuestas(4, 8, "Z3", 10)],
+        "wed": [z2(70)],
+        "thu": [S("Rodaje con cuestas", "Run", 60, 0.76, "- 60m Z2 Pace\nBusca cuestas en zona quebrada")],
+        "sat": [trail(180, 900)],
+    }),
+    dict(w=12, phase="ESPECIFICO", days={
+        "mon": [z1(40), gym_a()],
+        "tue": [cuestas(5, 6, "Z3", 12)],
+        "wed": [z2(75)],
+        "thu": [rectas(60)],
+        "sat": [trail(210, 1200)],
+    }),
+    dict(w=13, phase="PICO", days={
+        "mon": [z1(40), gym_b()],
+        "tue": [cuestas(3, 12, "Z3", 10)],
+        "wed": [z2(80)],
+        "thu": [z2(60)],
+        "sat": [trail(255, 1600, name="Tirada larga 4h15 - 1600 m D+")],
+    }),
+    dict(w=14, phase="DESCARGA", days={
+        "mon": [z1(30), core()],
+        "wed": [z2(50)],
+        "thu": [cuestas(4, 4, "Z3", 8)],
+        "sat": [trail(120, 400)],
+    }),
+    dict(w=15, phase="SIMULACION", days={
+        "mon": [z1(40), gym_b()],
+        "tue": [cuestas(3, 8, "Z3", 12)],
+        "wed": [z2(60)],
+        "thu": [z2(50)],
+        "sat": [trail(270, 1800, name="Simulacion 4h30 - 1800 m D+")],
+    }),
+    dict(w=16, phase="TAPER", days={
+        "tue": [cuestas(4, 4, "Z3", 10)],
+        "thu": [z2(45)],
+        "fri": [z1(40)],
+        "sat": [trail(120, 600)],
+    }),
+    dict(w=17, phase="TAPER", days={
+        "mon": [z1(30)],
+        "wed": [z2(45)],
+        "thu": [rectas(30, 4)],
+        "sat": [trail(90, 400)],
+    }),
+    dict(w=18, phase="CARRERA", days={
+        "tue": [activacion(30)],
+        "wed": [z1(20)],
+        "fri": [S("Activacion final", "Run", 18, 0.70, "- 15m Z1 Pace\n\n2x\n- 1m Z4 Pace\n- 2m Z1 Pace")],
+        "sun": [race("SIERRA NEVADA 60K", "RACE_A", 60, 480, 4000,
+                     "60 km y 4000 m D+. Gestion, nutricion y disfrute.")],
+    }),
+]
+
+
+def slug(text: str) -> str:
+    out = []
+    for ch in text.lower():
+        if ch.isalnum():
+            out.append(ch)
+        elif out and out[-1] != "-":
+            out.append("-")
+    return "".join(out).strip("-")
+
+
+def build(limit: int | None = None) -> list[dict]:
+    events = []
+    for week in (PLAN[:limit] if limit else PLAN):
+        monday = START + timedelta(weeks=week["w"] - 1)
+        for day, sessions in week["days"].items():
+            d = monday + timedelta(days=OFFSET[day])
+            for s in sessions:
+                start = datetime.combine(d, HORA[day])
+                ev = {
+                    "start_date_local": start.strftime("%Y-%m-%dT%H:%M:%S"),
+                    "name": f"SN60K {week['w']:02d} - {s.name}",
+                    "moving_time": s.minutes * 60,
+                    "load_target": s.carga,
+                    "external_id": f"{PREFIX}:{d.isoformat()}:{slug(s.name)}",
+                    "tags": ["SN60K", f"W{week['w']:02d}", week["phase"]],
+                }
+                if s.race:
+                    ev["category"] = s.race
+                    ev["type"] = s.type
+                    ev["sub_type"] = "RACE"
+                    ev["description"] = s.desc
+                    ev["distance"] = s.distance
+                else:
+                    ev["category"] = "WORKOUT"
+                    ev["type"] = s.type
+                    ev["description"] = s.desc
+                    if s.distance:
+                        ev["distance"] = s.distance
+                    if s.type == "Run" or s.type == "TrailRun":
+                        ev["target"] = "PACE"
+                if s.dplus:
+                    ev["tags"].append(f"D+{s.dplus}")
+                events.append(ev)
+    return events
+
+
+# --- Analisis de carga -------------------------------------------------------
+
+
+def daily_load(events: list[dict]) -> dict[date, int]:
+    out: dict[date, int] = {}
+    for ev in events:
+        d = datetime.fromisoformat(ev["start_date_local"]).date()
+        out[d] = out.get(d, 0) + ev["load_target"]
+    return out
+
+
+def project(events: list[dict], limit: int | None = None) -> tuple[list[dict], dict[date, float]]:
+    loads = daily_load(events)
+    rows, prev_ctl = [], None
+    end_day = max(loads) if loads else START
+    tsb_before: dict[date, float] = {}
+    ctl, atl = CTL_INICIAL, ATL_INICIAL
+    d = START
+    while d <= end_day:
+        tsb_before[d] = ctl - atl
+        load = loads.get(d, 0)
+        ctl += (load - ctl) / 42
+        atl += (load - atl) / 7
+        d += timedelta(days=1)
+
+    for week in (PLAN[:limit] if limit else PLAN):
+        monday = START + timedelta(weeks=week["w"] - 1)
+        load = mins = dplus = 0
+        for i in range(7):
+            day = monday + timedelta(days=i)
+            load += loads.get(day, 0)
+            for s in week["days"].get(list(OFFSET)[i], []):
+                mins += s.minutes
+                dplus += s.dplus
+        end_ctl = _ctl_at(loads, monday + timedelta(days=6))
+        rows.append(
+            dict(
+                w=week["w"],
+                phase=week["phase"],
+                monday=monday,
+                sunday=monday + timedelta(days=6),
+                minutes=mins,
+                dplus=dplus,
+                load=load,
+                ctl=end_ctl,
+                ramp=None if prev_ctl is None else end_ctl - prev_ctl,
+                tsb=tsb_before.get(monday, 0.0),
+            )
+        )
+        prev_ctl = end_ctl
+    return rows, tsb_before
+
+
+def _walk(loads: dict[date, int], until: date) -> tuple[float, float]:
+    ctl, atl = CTL_INICIAL, ATL_INICIAL
+    d = START
+    while d <= until:
+        load = loads.get(d, 0)
+        ctl += (load - ctl) / 42
+        atl += (load - atl) / 7
+        d += timedelta(days=1)
+    return ctl, atl
+
+
+def _ctl_at(loads: dict[date, int], d: date) -> float:
+    return _walk(loads, d)[0]
+
+
+def lint(events: list[dict]) -> list[str]:
+    """Valida los pasos antes de empujar a Suunto.
+
+    Intervals.icu devuelve 400 si un workout no genera al menos un step valido,
+    y un bloque de repeticiones sin linea en blanco se ejecuta una sola vez.
+    """
+    duration = re.compile(r"(?:\d+h)?(?:\d+m)?(?:\d+s)?")
+    repeat = re.compile(r"^\s*(?:[A-Za-zÁÉÍÓÚáéíóúñ ]+\s+)?(\d+)x\s*$")
+    problems = []
+    for ev in events:
+        if ev["category"] != "WORKOUT" or ev["type"] not in ("Run", "TrailRun"):
+            continue
+        lines = ev["description"].split("\n")
+        families = set()
+        for i, line in enumerate(lines):
+            if line.startswith("- "):
+                tok = line[2:].split()[0] if line[2:].strip() else ""
+                if not tok or not duration.fullmatch(tok):
+                    problems.append(f"{ev['external_id']}: paso sin duracion -> {line!r}")
+                if "Pace" in line:
+                    families.add("pace")
+                elif "HR" in line or "LTHR" in line:
+                    families.add("hr")
+            if repeat.match(line):
+                if i and lines[i - 1].strip():
+                    problems.append(f"{ev['external_id']}: falta linea en blanco antes de {line.strip()!r}")
+                j = i + 1
+                while j < len(lines) and lines[j].startswith("- "):
+                    j += 1
+                if j < len(lines) and lines[j].strip():
+                    problems.append(f"{ev['external_id']}: falta linea en blanco tras el bloque {line.strip()!r}")
+        if len(families) > 1:
+            problems.append(f"{ev['external_id']}: mezcla metricas {sorted(families)} (carga a 0)")
+    return problems
+
+
+def report(rows: list[dict], events: list[dict], tsb_before: dict[date, float]) -> None:
+    print(f"\n{'Sem':>3} {'Fechas':<15} {'Fase':<12} {'Tiempo':>7} {'D+':>6} {'Carga':>6} {'CTL':>5} {'Ramp':>6} {'TSB':>6}")
+    print("-" * 76)
+    warns = []
+    for r in rows:
+        h, m = divmod(r["minutes"], 60)
+        ramp = "   -" if r["ramp"] is None else f"{r['ramp']:+.1f}"
+        print(
+            f"{r['w']:>3} {r['monday'].strftime('%d/%m')}-{r['sunday'].strftime('%d/%m')} "
+            f"{r['phase']:<12} {h:>4}h{m:02d} {r['dplus']:>6} {r['load']:>6} "
+            f"{r['ctl']:>5.0f} {ramp:>6} {r['tsb']:>+6.0f}"
+        )
+        if r["ramp"] is not None and r["ramp"] > 8:
+            warns.append(f"W{r['w']}: ramp +{r['ramp']:.1f} CTL/semana (>8)")
+        if r["ramp"] is not None and r["ramp"] < -8:
+            warns.append(f"W{r['w']}: caida {r['ramp']:.1f} CTL (descarga agresiva)")
+
+    training = [r for r in rows if r["w"] < 18] or rows
+    peak = max(training, key=lambda r: r["load"])
+    print("-" * 76)
+    print(f"Eventos: {len(events)} | Pico: W{peak['w']} ({peak['load']} carga, "
+          f"{peak['minutes'] // 60}h{peak['minutes'] % 60:02d})")
+    tsb_line = [f"TSB manana de {name}: {tsb_before[d]:+.0f}"
+                for name, d in (("Getafe", RACE_HALF), ("Sierra Nevada", RACE_ULTRA))
+                if d in tsb_before]
+    if tsb_line:
+        print(" | ".join(tsb_line))
+    if warns:
+        print("\nAvisos:")
+        for w in warns:
+            print(f"  ! {w}")
+
+
+# --- Cliente Intervals.icu ---------------------------------------------------
+
+
+def creds() -> tuple[str, str]:
+    key = os.getenv("INTERVALS_API_KEY", "")
+    ath = os.getenv("INTERVALS_ATHLETE_ID", "")
+    if not key:
+        try:
+            from google.colab import userdata  # type: ignore
+
+            key = userdata.get("INTERVALS_API_KEY") or ""
+            ath = ath or (userdata.get("INTERVALS_ATHLETE_ID") or "")
+        except Exception:
+            pass
+    if not key or not ath:
+        sys.exit("Faltan INTERVALS_API_KEY / INTERVALS_ATHLETE_ID")
+    return ath, key
+
+
+def call(method: str, path: str, athlete: str, key: str, body=None):
+    token = base64.b64encode(f"API_KEY:{key}".encode()).decode()
+    data = None if body is None else json.dumps(body).encode()
+    req = urllib.request.Request(
+        f"{API}/athlete/{athlete}{path}",
+        data=data,
+        method=method,
+        headers={"Authorization": f"Basic {token}", "Content-Type": "application/json"},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            raw = r.read()
+            return json.loads(raw) if raw else None
+    except urllib.error.HTTPError as e:
+        sys.exit(f"{method} {path} -> {e.code}: {e.read().decode()[:400]}")
+
+
+def push(events: list[dict], keep: bool) -> None:
+    athlete, key = creds()
+    oldest = START.isoformat()
+    newest = (START + timedelta(weeks=18)).isoformat()
+
+    if not keep:
+        existing = call("GET", f"/events?oldest={oldest}&newest={newest}", athlete, key) or []
+        doomed = [{"id": e["id"]} for e in existing if str(e.get("external_id", "")).startswith(PREFIX)]
+        if doomed:
+            call("PUT", "/events/bulk-delete", athlete, key, doomed)
+            print(f"Borrados {len(doomed)} eventos previos")
+
+    created = call("POST", "/events/bulk", athlete, key, events)
+    bad = [e for e in created or [] if e.get("push_errors")]
+    print(f"Creados {len(created or [])} eventos, {len(bad)} con errores de push")
+    for e in bad[:10]:
+        print(f"  ! {e.get('start_date_local')} {e.get('name')}: "
+              f"{[p.get('message') for p in e['push_errors']]}")
+    if bad:
+        sys.exit(1)
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--push", action="store_true", help="enviar a Intervals.icu")
+    ap.add_argument("--keep", action="store_true", help="no borrar eventos previos")
+    ap.add_argument("--dump", action="store_true", help="imprimir el JSON completo")
+    ap.add_argument("--weeks", type=int, help="limitar a las N primeras semanas (prueba)")
+    args = ap.parse_args()
+
+    events = build(args.weeks)
+    rows, tsb_before = project(events, args.weeks)
+    report(rows, events, tsb_before)
+
+    problems = lint(events)
+    if problems:
+        print(f"\nSintaxis: {len(problems)} problemas")
+        for p in problems[:15]:
+            print(f"  ! {p}")
+        sys.exit(1)
+    print("Sintaxis: OK (pasos y repeticiones validos para el push a Suunto)")
+
+    if args.dump:
+        print(json.dumps(events, indent=2, ensure_ascii=False))
+    else:
+        print("\nEjemplo de payload:")
+        print(json.dumps(events[1], indent=2, ensure_ascii=False))
+
+    if args.push:
+        push(events, args.keep)
+    else:
+        print("\n(dry-run: usa --push para escribir en el calendario)")
+
+
+if __name__ == "__main__":
+    main()
