@@ -28,7 +28,9 @@ def test_sintaxis_parseable_por_intervals():
 def test_carreras_bien_categorizadas():
     races = [e for e in build() if e["category"].startswith("RACE")]
     assert {e["category"] for e in races} == {"RACE_A", "RACE_B"}
-    assert all(e.get("sub_type") == "RACE" for e in races)
+    for ev in build():
+        if ev["category"] != "WORKOUT":
+            assert "sub_type" not in ev, ev["name"]
 
 
 def test_proyeccion_de_18_semanas():

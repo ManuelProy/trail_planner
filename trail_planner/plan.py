@@ -186,7 +186,8 @@ def build(limit: int | None = None, from_week: int = 1) -> list[dict]:
                 if s.race:
                     ev["category"] = s.race
                     ev["type"] = s.type
-                    ev["sub_type"] = "RACE"
+                    # sub_type solo es valido en category=WORKOUT; Intervals
+                    # rechaza el bulk entero si se envia en RACE_A/RACE_B
                     ev["description"] = s.desc
                     ev["distance"] = s.distance
                 else:
