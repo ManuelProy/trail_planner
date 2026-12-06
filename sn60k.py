@@ -8,6 +8,7 @@ Uso:
     python sn60k.py                  # dry-run: tabla semanal + muestra de payload
     python sn60k.py --push           # borra y reescribe las 18 semanas
     python sn60k.py --push --keep    # solo crea lo que falta (no borra)
+    python sn60k.py --zonas          # zonas de ritmo y FC derivadas del umbral
 
 Credenciales (nunca en el codigo):
     INTERVALS_API_KEY, INTERVALS_ATHLETE_ID  (entorno o Colab userdata)
@@ -32,8 +33,25 @@ PREFIX = "sn60k"
 RACE_HALF = date(2027, 1, 31)
 RACE_ULTRA = date(2027, 4, 4)
 
-CTL_INICIAL = 55.0
-ATL_INICIAL = 50.0
+# --- Datos del atleta --------------------------------------------------------
+PACE_REF = 225            # 3:45/km aportado por el atleta
+PACE_REF_ES_5K = True     # 3:45 como 5K (18:45) -> umbral 4:00 y media 1:26
+UMBRAL = 240 if PACE_REF_ES_5K else PACE_REF  # 4:00/km
+FC_MAX, FC_REP = 185, 41
+CTL_INICIAL, ATL_INICIAL = 58.0, 61.0
+
+BANDAS = {"Z1": (0.65, 0.80), "Z2": (0.80, 0.89), "Z3": (0.89, 0.95),
+          "Z4": (0.95, 1.00), "Z5": (1.00, 1.06)}
+HR_BANDAS = {"Z1": (50, 60), "Z2": (60, 70), "Z3": (70, 80), "Z4": (80, 90), "Z5": (90, 100)}
+
+IF_Z1 = UMBRAL / 345
+IF_Z2 = UMBRAL / 290
+IF_TRAIL = 0.80
+IF_CUESTAS = 0.95
+IF_UMBRAL = UMBRAL / 245
+IF_TEMPO = UMBRAL / 265
+IF_RECTAS = 0.82
+IF_Z5 = 1.03
 
 HORA = {
     "mon": time(18, 30),
@@ -71,17 +89,34 @@ class S:
 # cabeceras sin guion y bloque de repeticiones rodeado de lineas en blanco.
 
 
+def fmt_pace(sec: float) -> str:
+    sec = int(round(sec))
+    return f"{sec // 60}:{sec % 60:02d}"
+
+
+def avg_if(segs: list[tuple[float, float]]) -> float:
+    total = sum(m for m, _ in segs)
+    return (sum(m * i * i for m, i in segs) / total) ** 0.5
+
+
+def fmt_time(sec: float) -> str:
+    sec = int(round(sec))
+    h, rest = divmod(sec, 3600)
+    m, s = divmod(rest, 60)
+    return f"{h}:{m:02d}:{s:02d}" if h else f"{m}:{s:02d}"
+
+
 def z1(m: int) -> S:
-    return S(f"Trote {m}'", "Run", m, 0.62, f"- {m}m Z1 Pace")
+    return S(f"Trote {m}'", "Run", m, IF_Z1, f"- {m}m Z1 Pace")
 
 
 def z2(m: int, name: str | None = None) -> S:
-    return S(name or f"Rodaje {m}'", "Run", m, 0.72, f"- {m}m Z2 Pace")
+    return S(name or f"Rodaje {m}'", "Run", m, IF_Z2, f"- {m}m Z2 Pace")
 
 
 def trail(m: int, dplus: int, name: str | None = None) -> S:
     desc = f"Terreno quebrado - {dplus} m D+\n- {m}m Z2 Pace"
-    return S(name or f"Tirada {m // 60}h{m % 60:02d}", "TrailRun", m, 0.75, desc, dplus)
+    return S(name or f"Tirada {m // 60}h{m % 60:02d}", "TrailRun", m, IF_TRAIL, desc, dplus)
 
 
 def cuestas(reps: int, dur: int, zone: str, pct: int) -> S:
@@ -90,10 +125,11 @@ def cuestas(reps: int, dur: int, zone: str, pct: int) -> S:
         f"Principal {reps}x\n- {dur}m {zone} Pace\n- 2m Z1 Pace\n\n"
         "Enfriamiento\n- 10m Z1 Pace"
     )
-    mins = 25 + reps * (dur + 2)
+    segs = [(15, IF_Z1), (reps * dur, IF_CUESTAS), (reps * 2, IF_Z1), (10, IF_Z1)]
     # ~10 km/h de subida: 167 m/min de recorrido, el D+ es el porcentaje de esa distancia
     dplus = round(reps * dur * 167 * pct / 100)
-    return S(f"Cuestas {reps}x{dur}' al {pct}%", "Run", mins, 0.85, desc, dplus=dplus)
+    return S(f"Cuestas {reps}x{dur}' al {pct}%", "Run", int(sum(m for m, _ in segs)),
+             avg_if(segs), desc, dplus=dplus)
 
 
 def umbral(reps: int, dur: int, rest: int = 2, zone: str = "Z4") -> S:
@@ -102,8 +138,9 @@ def umbral(reps: int, dur: int, rest: int = 2, zone: str = "Z4") -> S:
         f"Principal {reps}x\n- {dur}m {zone} Pace\n- {rest}m Z1 Pace\n\n"
         "Enfriamiento\n- 10m Z1 Pace"
     )
-    mins = 25 + reps * (dur + rest)
-    return S(f"Umbral {reps}x{dur}'", "Run", mins, 0.90, desc)
+    segs = [(15, IF_Z1), (reps * dur, IF_UMBRAL), (reps * rest, IF_Z1), (10, IF_Z1)]
+    return S(f"Umbral {reps}x{dur}' @ {fmt_pace(245)}/km", "Run",
+             int(sum(m for m, _ in segs)), avg_if(segs), desc)
 
 
 def tempo(reps: int, dur: int) -> S:
@@ -112,8 +149,9 @@ def tempo(reps: int, dur: int) -> S:
         f"Principal {reps}x\n- {dur}m Z3 Pace\n- 3m Z1 Pace\n\n"
         "Enfriamiento\n- 10m Z1 Pace"
     )
-    mins = 25 + reps * (dur + 3)
-    return S(f"Tempo {reps}x{dur}'", "Run", mins, 0.86, desc)
+    segs = [(15, IF_Z1), (reps * dur, IF_TEMPO), (reps * 3, IF_Z1), (10, IF_Z1)]
+    return S(f"Tempo {reps}x{dur}' @ {fmt_pace(265)}/km", "Run",
+             int(sum(m for m, _ in segs)), avg_if(segs), desc)
 
 
 def rectas(base: int, n: int = 6) -> S:
@@ -121,12 +159,14 @@ def rectas(base: int, n: int = 6) -> S:
         f"- {base}m Z2 Pace\n\n"
         f"Rectas {n}x\n- 20s Z5 Pace\n- 60s Z1 Pace"
     )
-    return S(f"Rodaje {base}' + {n}x20\"", "Run", base + round(n * 80 / 60), 0.74, desc)
+    segs = [(base, IF_Z2), (n * 20 / 60, IF_Z5), (n * 60 / 60, IF_Z1)]
+    return S(f"Rodaje {base}' + {n}x20\"", "Run", int(sum(m for m, _ in segs)), avg_if(segs), desc)
 
 
 def activacion(m: int, n: int = 4) -> S:
     desc = f"- {m}m Z1 Pace\n\nRectas {n}x\n- 20s Z5 Pace\n- 60s Z1 Pace"
-    return S(f"Activacion {m}' + rectas", "Run", m + round(n * 80 / 60), 0.66, desc)
+    segs = [(m, IF_Z1), (n * 20 / 60, IF_Z5), (n * 60 / 60, IF_Z1)]
+    return S(f"Activacion {m}' + rectas", "Run", int(sum(m for m, _ in segs)), avg_if(segs), desc)
 
 
 def gym_a() -> S:
@@ -149,6 +189,20 @@ def gym_b() -> S:
         "3x30s core antirrotacion"
     )
     return S("Fuerza B - excentrica", "WeightTraining", 45, 0.0, desc, load=35)
+
+
+def gym_c() -> S:
+    desc = (
+        "Fuerza unilateral (RPE 6)\n"
+        "3x8 step-down\n3x10 split squat\n"
+        "3x10 pallof press\n3x40s plancha lateral"
+    )
+    return S("Fuerza C - unilateral", "WeightTraining", 30, 0.0, desc, load=25)
+
+
+def b2b(m: int, dplus: int) -> S:
+    desc = f"Terreno quebrado - {dplus} m D+\n- {m}m Z1 Pace"
+    return S(f"Doble tirada {m}'", "TrailRun", m, UMBRAL / 310, desc, dplus=dplus)
 
 
 def core() -> S:
@@ -296,6 +350,21 @@ PLAN: list[dict] = [
 ]
 
 
+# Confirmado por el atleta: segunda fuerza los miercoles y doble tirada en las
+# dos semanas de mas volumen. La fuerza cae en descarga, pico y taper.
+FUERZA_MIERCOLES = {1, 2, 3, 5, 6, 7, 11, 12}
+for _w in PLAN:
+    if _w["w"] in FUERZA_MIERCOLES:
+        _w["days"]["wed"].append(gym_c())
+    if _w["w"] in (12, 13):
+        # el B2B sustituye volumen, no lo suma: el miercoles baja a 45'
+        _w["days"]["wed"] = [z2(45), gym_c()]
+    if _w["w"] == 12:
+        _w["days"]["sun"] = [b2b(70, 300)]
+    if _w["w"] == 13:
+        _w["days"]["sun"] = [b2b(75, 400)]
+
+
 def slug(text: str) -> str:
     out = []
     for ch in text.lower():
@@ -343,6 +412,32 @@ def build(limit: int | None = None) -> list[dict]:
 
 
 # --- Analisis de carga -------------------------------------------------------
+
+
+def tabla_zonas() -> None:
+    print(f"Referencia aportada: {fmt_pace(PACE_REF)}/km\n")
+    print(f"{'Si ese ritmo es...':<20}{'Umbral':<10}{'Media equivalente'}")
+    print("-" * 50)
+    for nombre, t_ref in (("5K (18:45)", 18.75), ("10K (37:30)", 37.5), ("60' (umbral)", 60.0)):
+        d = t_ref * 60 / PACE_REF
+        d60 = d * (60 / t_ref) ** (1 / 1.06)
+        umb = 3600 / d60  # s/km
+        half = t_ref * (21.0975 / d) ** 1.06
+        usado = "  <- usado" if (nombre.startswith("5K") and PACE_REF_ES_5K) else ""
+        print(f"{nombre:<18}{fmt_pace(umb) + '/km':<10}{fmt_time(half * 60)}{usado}")
+
+    print(f"\nZonas con umbral {fmt_pace(UMBRAL)}/km (FC max {FC_MAX} / reposo {FC_REP})\n")
+    print(f"{'Zona':<5}{'Ritmo/km':<15}{'%FCmax':<9}{'FC Karvonen':<13}Uso")
+    print("-" * 62)
+    uso = {"Z1": "recuperacion", "Z2": "base aerobica", "Z3": "tempo",
+           "Z4": "umbral", "Z5": "VO2max"}
+    for z, (lo, hi) in BANDAS.items():
+        ritmo = f"{fmt_pace(UMBRAL / hi)}-{fmt_pace(UMBRAL / lo)}"
+        p_lo, p_hi = HR_BANDAS[z]
+        fc = (f"{round(FC_REP + p_lo / 100 * (FC_MAX - FC_REP))}-"
+              f"{round(FC_REP + p_hi / 100 * (FC_MAX - FC_REP))}")
+        print(f"{z:<5}{ritmo:<15}{f'{p_lo}-{p_hi}%':<9}{fc:<13}{uso[z]}")
+    print("\nObjetivo Getafe 1:27 = 4:07/km, en el borde alto de Z4. Coherente.")
 
 
 def daily_load(events: list[dict]) -> dict[date, int]:
@@ -466,7 +561,8 @@ def report(rows: list[dict], events: list[dict], tsb_before: dict[date, float]) 
     training = [r for r in rows if r["w"] < 18] or rows
     peak = max(training, key=lambda r: r["load"])
     print("-" * 76)
-    print(f"Eventos: {len(events)} | Pico: W{peak['w']} ({peak['load']} carga, "
+    print(f"Partida: CTL {CTL_INICIAL:.0f} / ATL {ATL_INICIAL:.0f} | "
+          f"Eventos: {len(events)} | Pico: W{peak['w']} ({peak['load']} carga, "
           f"{peak['minutes'] // 60}h{peak['minutes'] % 60:02d})")
     tsb_line = [f"TSB manana de {name}: {tsb_before[d]:+.0f}"
                 for name, d in (("Getafe", RACE_HALF), ("Sierra Nevada", RACE_ULTRA))
@@ -522,7 +618,10 @@ def push(events: list[dict], keep: bool) -> None:
 
     if not keep:
         existing = call("GET", f"/events?oldest={oldest}&newest={newest}", athlete, key) or []
-        doomed = [{"id": e["id"]} for e in existing if str(e.get("external_id", "")).startswith(PREFIX)]
+        # incluye los eventos del script antiguo, que no tenian external_id
+        doomed = [{"id": e["id"]} for e in existing
+                  if str(e.get("external_id", "")).startswith(PREFIX)
+                  or str(e.get("name", "")).startswith("SN60K")]
         if doomed:
             call("PUT", "/events/bulk-delete", athlete, key, doomed)
             print(f"Borrados {len(doomed)} eventos previos")
@@ -543,7 +642,12 @@ def main() -> None:
     ap.add_argument("--keep", action="store_true", help="no borrar eventos previos")
     ap.add_argument("--dump", action="store_true", help="imprimir el JSON completo")
     ap.add_argument("--weeks", type=int, help="limitar a las N primeras semanas (prueba)")
+    ap.add_argument("--zonas", action="store_true", help="imprimir zonas y salir")
     args = ap.parse_args()
+
+    if args.zonas:
+        tabla_zonas()
+        return
 
     events = build(args.weeks)
     rows, tsb_before = project(events, args.weeks)
