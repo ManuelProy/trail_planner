@@ -17,7 +17,7 @@ from .plan import PLAN, _semanas
 def tabla_zonas() -> None:
     p_half = HALF_TIME / HALF_DIST
     print(f"Ancla: media {fmt_time(HALF_TIME)} ({fmt_pace(p_half)}/km)")
-    print(f"Umbral derivado: {fmt_pace(UMBRAL)}/km\n")
+    print(f"Umbral usado: {fmt_pace(UMBRAL)}/km\n")
     print(f"{'Distancia':<12}{'Ritmo':<12}Marca")
     print("-" * 36)
     for nombre, km in (("5K", 5.0), ("10K", 10.0), ("Media", HALF_DIST)):

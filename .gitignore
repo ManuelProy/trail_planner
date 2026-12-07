@@ -6,3 +6,19 @@ __pycache__/
 secrets.*
 .pytest_cache/
 .DS_Store
+
+# Entornos virtuales
+.venv/
+venv/
+
+# Empaquetado
+build/
+dist/
+*.egg-info/
+
+# Herramientas
+.ruff_cache/
+
+# Informes generados
+informe.html
+public/
