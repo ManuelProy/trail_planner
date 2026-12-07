@@ -199,6 +199,21 @@ La lista comentada de papers y vídeos sobre carga, durabilidad, resistencia, fu
 está en **[BIBLIOGRAFIA.md](BIBLIOGRAFIA.md)**. El informe HTML (`monitor.py --html`)
 incluye la misma selección con enlaces.
 
+## Publicar el informe en GitHub Pages
+
+El workflow `.github/workflows/informe.yml` genera el informe y lo publica en GitHub Pages
+(los lunes a las 07:00 UTC y a mano desde **Actions → Informe de carga → Run workflow**).
+
+1. Añade los secretos en **Settings → Secrets and variables → Actions**:
+   `INTERVALS_API_KEY` e `INTERVALS_ATHLETE_ID`.
+2. En **Settings → Pages**, elige **Source: GitHub Actions**.
+3. Lanza el workflow. La página queda en `https://<usuario>.github.io/trail_planner/`.
+   Cada ejecución también deja el HTML como artefacto descargable en la pestaña **Actions**.
+
+**Privacidad:** el informe incluye CTL/ATL/TSB, FC en reposo, sueño, fatiga y dolor. Si el
+repo es público, la página de Pages también es pública. Si no quieres esos datos públicos,
+usa un repo privado o descarga el artefacto en vez de publicar Pages.
+
 ## Seguridad
 
 La API key **nunca** va en el repo. Va por variable de entorno. `.gitignore` cubre `.env`,
