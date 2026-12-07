@@ -1,5 +1,7 @@
 # SN60K — planificador de 18 semanas
 
+[![Tests](https://github.com/ManuelProy/trail_planner/actions/workflows/ci.yml/badge.svg)](https://github.com/ManuelProy/trail_planner/actions/workflows/ci.yml)
+
 Genera un macrociclo completo para la **Sierra Nevada 60K del 4 de abril de 2027**, con la
 **media de Getafe del 31 de enero** como test de paso, y lo escribe en el calendario de
 [Intervals.icu](https://intervals.icu). Desde ahí se sincroniza al **Suunto Race S**.
@@ -192,6 +194,7 @@ Qué es cada sesión, a qué IF va y cómo se reparte la fuerza en cada mesocicl
 ├── .editorconfig
 ├── .github/
 │   └── workflows/
+│       ├── ci.yml
 │       └── informe.yml
 ├── docs/
 │   ├── entrenamientos.md
@@ -233,6 +236,12 @@ categorizadas como `RACE_A`/`RACE_B`, que la sintaxis de los pasos sea válida, 
 proyección dé 18 semanas, que el resumen semanal de `trail_planner.monitor` cuadre, que
 `trail_planner.calibrate` convierta bien el ritmo y agregue la carga y que el informe HTML
 genere las dos gráficas y la bibliografía.
+
+## CI
+
+`.github/workflows/ci.yml` ejecuta `make test` y un smoke test del CLI en Python 3.10–3.13
+en cada push y PR a `main`. También se puede lanzar a mano desde **Actions → Tests →
+Run workflow**. No necesita secretos.
 
 ## Bibliografía
 
