@@ -294,3 +294,7 @@ La API key **nunca** va en el repo. Va por variable de entorno. `.gitignore` cub
 - Autorregulación: ajustar la semana siguiente con HRV o sensación si el ATL se desvía.
 - Revisar `legacy-v1`: contiene el `trail_planner_parametrized.py` anterior, por si hay
   lógica pendiente de portar.
+
+## Licencia
+
+MIT. Consulta [LICENSE](LICENSE).
