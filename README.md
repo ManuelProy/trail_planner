@@ -14,7 +14,7 @@ La API de Suunto Cloud es **solo para partners**. No hay acceso personal para es
 entrenamientos en el reloj. El camino que funciona es:
 
 ```
-sn60k.py  --HTTPS-->  Intervals.icu  --sync-->  Suunto app  -->  Race S
+python3 -m trail_planner  --HTTPS-->  Intervals.icu  --sync-->  Suunto app  -->  Race S
 ```
 
 Intervals.icu sí tiene API abierta, guarda el calendario, calcula CTL/ATL/TSB y es la fuente
@@ -22,32 +22,45 @@ de verdad. El reloj solo consume.
 
 ## Requisitos
 
-- Python **3.9+**. Solo biblioteca estándar: no hay `pip install` que hacer.
+- Python **3.10+**. Solo biblioteca estándar: no hay dependencias obligatorias.
 - Una API key de Intervals.icu (Settings → Developer) y tu athlete id (`iXXXXXX`).
 
-## Uso
+## Instalación
 
 ```bash
 git clone https://github.com/ManuelProy/trail_planner.git
 cd trail_planner
 
+# Opcional: instala los comandos sn60k, sn60k-monitor y sn60k-calibrate
+python3 -m pip install -e .
+
 export INTERVALS_API_KEY="tu-key"
-export INTERVALS_ATHLETE_ID="i793858"
+export INTERVALS_ATHLETE_ID="iXXXXXX"
 ```
+
+También funciona sin instalar nada, desde la raíz del repo:
+
+```bash
+python3 -m trail_planner --zonas
+```
+
+`sn60k.py` es un atajo equivalente: `python3 sn60k.py --zonas`.
+
+## Uso
 
 Por defecto **no escribe nada**: imprime la tabla y sale.
 
 ```bash
-python3 sn60k.py                       # las 18 semanas, en seco
-python3 sn60k.py --zonas               # de dónde salen los ritmos
-python3 sn60k.py --weeks 2             # solo las 2 primeras
-python3 sn60k.py --from-week 5 --weeks 3   # semanas 5, 6 y 7
+python3 -m trail_planner                          # las 18 semanas, en seco
+python3 -m trail_planner --zonas                  # de dónde salen los ritmos
+python3 -m trail_planner --weeks 2                # solo las 2 primeras
+python3 -m trail_planner --from-week 5 --weeks 3  # semanas 5, 6 y 7
 ```
 
 Para escribir en el calendario:
 
 ```bash
-python3 sn60k.py --from-week 2 --weeks 2 --push
+python3 -m trail_planner --from-week 2 --weeks 2 --push
 ```
 
 El push es **idempotente**: cada evento lleva un `uid` y un `external_id`
@@ -63,16 +76,29 @@ duplicadas que hayan quedado, se borran, salvo que pases `--keep`.
 | `--push` | Escribe en Intervals.icu. Sin esto, dry-run |
 | `--keep` | No borra los eventos `sn60k` huérfanos |
 
-## Monitorizar la carga
+## Comandos rápidos
 
-`monitor.py` lee el wellness de Intervals.icu y resume la carga aguda (ATL), la crónica
-(CTL), la forma (TSB = CTL - ATL), el ramp rate y el descanso:
+Con `make`:
 
 ```bash
-python3 monitor.py                 # últimos 90 días
-python3 monitor.py --days 180
-python3 monitor.py --last 14       # tabla diaria de los últimos 14 días
-python3 monitor.py --html informe.html
+make plan        # plan completo en seco
+make zonas       # tabla de zonas
+make monitor     # CTL/ATL/TSB en terminal
+make calibrate   # umbrales y carga real vs plan
+make report      # informe HTML en informe.html
+make test        # tests sin red
+```
+
+## Monitorizar la carga
+
+`python3 -m trail_planner.monitor` lee el wellness de Intervals.icu y resume la carga aguda
+(ATL), la crónica (CTL), la forma (TSB = CTL - ATL), el ramp rate y el descanso:
+
+```bash
+python3 -m trail_planner.monitor                  # últimos 90 días
+python3 -m trail_planner.monitor --days 180
+python3 -m trail_planner.monitor --last 14        # tabla diaria de los últimos 14 días
+python3 -m trail_planner.monitor --html informe.html
 ```
 
 Muestra un análisis de forma actual (estado, tendencia de CTL/ATL, carga y recomendación),
@@ -83,16 +109,16 @@ se salen de rango.
 Con `--html` genera un informe autocontenido (sin dependencias) con dos gráficas SVG: el
 modelo carga-fatiga (CTL/ATL/TSB, con las bandas de forma) y la carga semanal con media
 móvil de 4 semanas. Incluye las tablas y una bibliografía comentada con enlaces a papers
-y vídeos. La lista completa está en **[BIBLIOGRAFIA.md](BIBLIOGRAFIA.md)**.
+y vídeos. La lista completa está en **[docs/bibliografia.md](docs/bibliografia.md)**.
 
 ## Calibrar umbrales y carga
 
-`calibrate.py` compara los umbrales del plan con los de Intervals.icu y muestra la carga
-real por hora frente a la del plan:
+`python3 -m trail_planner.calibrate` compara los umbrales del plan con los de Intervals.icu
+y muestra la carga real por hora frente a la del plan:
 
 ```bash
-python3 calibrate.py
-python3 calibrate.py --days 180
+python3 -m trail_planner.calibrate
+python3 -m trail_planner.calibrate --days 180
 ```
 
 No escribe nada. Imprime tu `threshold_pace` real (convertido de m/s a min/km), LTHR, FC
@@ -158,46 +184,61 @@ Qué es cada sesión, a qué IF va y cómo se reparte la fuerza en cada mesocicl
 
 ## Estructura
 
-```
-sn60k.py                  entrada: python3 sn60k.py [opciones]
-monitor.py                resumen de CTL/ATL/TSB desde Intervals.icu
-calibrate.py              umbrales y carga real vs plan
-BIBLIOGRAFIA.md           papers y vídeos comentados
-trail_planner/
-  config.py               atleta, calendario, zonas, constantes
-  format.py               ritmos y tiempos
-  sessions.py             constructores: z1, z2, umbral, cuestas, b2b, gym...
-  plan.py                 las 18 semanas y el ensamblado de eventos
-  load.py                 CTL/ATL/TSB, tabla de zonas, lint de sintaxis
-  analysis.py             agregados de carga, forma y avisos
-  report.py               informe HTML con gráficas SVG y bibliografía
-  client.py               cliente HTTP de Intervals.icu
-  cli.py                  argumentos y flujo principal
-docs/entrenamientos.md    qué es cada sesión y la fuerza por mesociclo
-tests/test_plan.py        tests sin red
+```text
+.
+├── README.md
+├── pyproject.toml
+├── Makefile
+├── .editorconfig
+├── .github/
+│   └── workflows/
+│       └── informe.yml
+├── docs/
+│   ├── entrenamientos.md
+│   └── bibliografia.md
+├── trail_planner/
+│   ├── __init__.py
+│   ├── __main__.py
+│   ├── analysis.py
+│   ├── calibrate.py
+│   ├── cli.py
+│   ├── client.py
+│   ├── config.py
+│   ├── format.py
+│   ├── load.py
+│   ├── monitor.py
+│   ├── plan.py
+│   ├── report.py
+│   ├── sessions.py
+│   └── py.typed
+├── tests/
+│   └── test_plan.py
+└── sn60k.py
 ```
 
-El plan se edita en `plan.py`: cada semana es un diccionario con `fase`, `dias` y los
-bloques de cada día. Cambiar un volumen es cambiar un número ahí.
+El plan se edita en `trail_planner/plan.py`: cada semana es un diccionario con `fase`,
+`dias` y los bloques de cada día. Cambiar un volumen es cambiar un número ahí.
 
 ## Tests
 
 ```bash
-python3 tests/test_plan.py       # sin dependencias
-python3 -m pytest -q             # si tienes pytest
+make test
+# o
+python3 tests/test_plan.py
+python3 -m pytest -q
 ```
 
 Verifican el número de eventos, que todos lleven carga y duración, que las carreras estén
 categorizadas como `RACE_A`/`RACE_B`, que la sintaxis de los pasos sea válida, que la
-proyección dé 18 semanas, que el resumen semanal de `monitor.py` cuadre, que
-`calibrate.py` convierta bien el ritmo y agregue la carga y que el informe HTML genere
-las dos gráficas y la bibliografía.
+proyección dé 18 semanas, que el resumen semanal de `trail_planner.monitor` cuadre, que
+`trail_planner.calibrate` convierta bien el ritmo y agregue la carga y que el informe HTML
+genere las dos gráficas y la bibliografía.
 
 ## Bibliografía
 
 La lista comentada de papers y vídeos sobre carga, durabilidad, resistencia, fuerza y trail
-está en **[BIBLIOGRAFIA.md](BIBLIOGRAFIA.md)**. El informe HTML (`monitor.py --html`)
-incluye la misma selección con enlaces.
+está en **[docs/bibliografia.md](docs/bibliografia.md)**. El informe HTML
+(`python3 -m trail_planner.monitor --html`) incluye la misma selección con enlaces.
 
 ## Publicar el informe en GitHub Pages
 
@@ -214,6 +255,34 @@ El workflow `.github/workflows/informe.yml` genera el informe y lo publica en Gi
 repo es público, la página de Pages también es pública. Si no quieres esos datos públicos,
 usa un repo privado o descarga el artefacto en vez de publicar Pages.
 
+## Ramas
+
+- `main`: versión estable. Es la que se publica y la que usa GitHub Pages.
+- `fix-duplicate-workouts`: rama de trabajo del PR #1. **No es una carpeta**: es una línea
+  paralela de commits. Cuando el PR esté mergeado, se borra.
+- `legacy-v1`: versión anterior. Se conserva como archivo histórico; si no la necesitas,
+  bórrala.
+
+Para ver las ramas:
+
+```bash
+git branch -a
+```
+
+Para mergear el PR y limpiar la rama desde la terminal:
+
+```bash
+git checkout main
+git pull
+git merge --no-ff fix-duplicate-workouts
+git push
+git branch -d fix-duplicate-workouts
+git push origin --delete fix-duplicate-workouts
+```
+
+También puedes mergear desde GitHub con **Merge pull request** y luego borrar la rama con
+**Delete branch**.
+
 ## Seguridad
 
 La API key **nunca** va en el repo. Va por variable de entorno. `.gitignore` cubre `.env`,
@@ -223,6 +292,5 @@ La API key **nunca** va en el repo. Va por variable de entorno. `.gitignore` cub
 
 - Push real a Intervals.icu y verificación de que el reloj pinta los pasos.
 - Autorregulación: ajustar la semana siguiente con HRV o sensación si el ATL se desvía.
-- Workflow de GitHub Actions con `workflow_dispatch` para lanzar el push desde el móvil.
 - Revisar `legacy-v1`: contiene el `trail_planner_parametrized.py` anterior, por si hay
   lógica pendiente de portar.

@@ -694,7 +694,7 @@ def html_report(rows: list[dict], weeks: list[dict]) -> str:
 </section>
 
 <footer>
-  Generado por <code>monitor.py --html</code>. Los datos vienen de Intervals.icu y dependen de
+  Generado por <code>python3 -m trail_planner.monitor --html</code>. Los datos vienen de Intervals.icu y dependen de
   tus umbrales y del modelo de carga configurado. Esto no es consejo médico: si aparecen
   síntomas de sobrecarga, consulta con un profesional.
 </footer>

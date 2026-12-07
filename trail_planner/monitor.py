@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Resumen de carga aguda (ATL), cronica (CTL) y forma (TSB) desde Intervals.icu.
 
-    python3 monitor.py                  # ultimos 90 dias
-    python3 monitor.py --days 180
-    python3 monitor.py --last 14        # tabla diaria de los ultimos 14 dias
-    python3 monitor.py --html informe.html
+    python3 -m trail_planner.monitor                  # ultimos 90 dias
+    python3 -m trail_planner.monitor --days 180
+    python3 -m trail_planner.monitor --last 14        # tabla diaria de los ultimos 14 dias
+    python3 -m trail_planner.monitor --html informe.html
 
 Necesita las mismas variables que el planificador:
 

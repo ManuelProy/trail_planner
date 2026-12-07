@@ -168,7 +168,7 @@ def test_si_falla_el_push_no_borra():
 
 
 def test_monitor_resume_carga_semanal():
-    import monitor
+    from trail_planner import monitor
 
     rows = [
         {"id": "2026-11-30", "ctl": 58.0, "atl": 61.0, "ctlLoad": 100, "atlLoad": 100},
@@ -186,7 +186,7 @@ def test_monitor_resume_carga_semanal():
 
 
 def test_monitor_analisis_de_forma():
-    import monitor
+    from trail_planner import monitor
 
     rows = [
         {"id": "2026-11-01", "ctl": 20.0, "atl": 22.0},
@@ -230,7 +230,7 @@ def test_reporte_genera_graficas_y_bibliografia():
 
 
 def test_calibra_convierte_ritmo_y_resume_carga():
-    import calibrate
+    from trail_planner import calibrate
 
     assert abs(calibrate._mps_a_sec_km(3.7) - 270.27) < 0.1
     assert calibrate._pace(270) == "4:30/km"

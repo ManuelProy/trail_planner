@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sn60k"
+version = "0.2.0"
+description = "Planificador de 18 semanas para el SN60K de Sierra Nevada"
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{ name = "Manuel Proy" }]
+keywords = ["running", "trail", "training", "intervals.icu"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Operating System :: OS Independent",
+]
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+sn60k = "trail_planner.cli:main"
+sn60k-monitor = "trail_planner.monitor:main"
+sn60k-calibrate = "trail_planner.calibrate:main"
+
+[tool.setuptools.packages.find]
+include = ["trail_planner*"]
+
+[tool.setuptools.package-data]
+trail_planner = ["py.typed"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"

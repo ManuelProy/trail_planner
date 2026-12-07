@@ -28,7 +28,7 @@ jobs:
           INTERVALS_ATHLETE_ID: ${{ secrets.INTERVALS_ATHLETE_ID }}
         run: |
           mkdir -p public
-          python3 monitor.py --days 180 --html public/index.html
+          python3 -m trail_planner.monitor --days 180 --html public/index.html
       - name: Guardar informe como artefacto
         uses: actions/upload-artifact@v4
         with:

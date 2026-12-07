@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Compara los umbrales del plan con los de Intervals.icu y orienta la calibracion.
 
-    python3 calibrate.py
-    python3 calibrate.py --days 180
+    python3 -m trail_planner.calibrate
+    python3 -m trail_planner.calibrate --days 180
 
 No escribe nada. Imprime los ajustes, la carga real por hora frente a la del plan
-y las variables de entorno sugeridas para `sn60k.py`.
+y las variables de entorno sugeridas para `python3 -m trail_planner`.
 """
 
 import argparse
