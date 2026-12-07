@@ -72,12 +72,18 @@ duplicadas que hayan quedado, se borran, salvo que pases `--keep`.
 python3 monitor.py                 # últimos 90 días
 python3 monitor.py --days 180
 python3 monitor.py --last 14       # tabla diaria de los últimos 14 días
+python3 monitor.py --html informe.html
 ```
 
 Muestra un análisis de forma actual (estado, tendencia de CTL/ATL, carga y recomendación),
 el último CTL/ATL/TSB, una tabla semanal con carga, CTL, ATL, TSB, ramp rate, FC en reposo
 y sueño, una tabla diaria y avisos cuando el TSB, el ramp rate, la FC en reposo o el sueño
 se salen de rango.
+
+Con `--html` genera un informe autocontenido (sin dependencias) con dos gráficas SVG: el
+modelo carga-fatiga (CTL/ATL/TSB, con las bandas de forma) y la carga semanal con media
+móvil de 4 semanas. Incluye las tablas y una bibliografía comentada con enlaces a papers
+y vídeos. La lista completa está en **[BIBLIOGRAFIA.md](BIBLIOGRAFIA.md)**.
 
 ## Calibrar umbrales y carga
 
@@ -156,12 +162,15 @@ Qué es cada sesión, a qué IF va y cómo se reparte la fuerza en cada mesocicl
 sn60k.py                  entrada: python3 sn60k.py [opciones]
 monitor.py                resumen de CTL/ATL/TSB desde Intervals.icu
 calibrate.py              umbrales y carga real vs plan
+BIBLIOGRAFIA.md           papers y vídeos comentados
 trail_planner/
   config.py               atleta, calendario, zonas, constantes
   format.py               ritmos y tiempos
   sessions.py             constructores: z1, z2, umbral, cuestas, b2b, gym...
   plan.py                 las 18 semanas y el ensamblado de eventos
   load.py                 CTL/ATL/TSB, tabla de zonas, lint de sintaxis
+  analysis.py             agregados de carga, forma y avisos
+  report.py               informe HTML con gráficas SVG y bibliografía
   client.py               cliente HTTP de Intervals.icu
   cli.py                  argumentos y flujo principal
 docs/entrenamientos.md    qué es cada sesión y la fuerza por mesociclo
@@ -180,8 +189,15 @@ python3 -m pytest -q             # si tienes pytest
 
 Verifican el número de eventos, que todos lleven carga y duración, que las carreras estén
 categorizadas como `RACE_A`/`RACE_B`, que la sintaxis de los pasos sea válida, que la
-proyección dé 18 semanas, que el resumen semanal de `monitor.py` cuadre y que
-`calibrate.py` convierta bien el ritmo y agregue la carga.
+proyección dé 18 semanas, que el resumen semanal de `monitor.py` cuadre, que
+`calibrate.py` convierta bien el ritmo y agregue la carga y que el informe HTML genere
+las dos gráficas y la bibliografía.
+
+## Bibliografía
+
+La lista comentada de papers y vídeos sobre carga, durabilidad, resistencia, fuerza y trail
+está en **[BIBLIOGRAFIA.md](BIBLIOGRAFIA.md)**. El informe HTML (`monitor.py --html`)
+incluye la misma selección con enlaces.
 
 ## Seguridad
 

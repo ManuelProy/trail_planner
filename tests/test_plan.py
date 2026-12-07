@@ -201,6 +201,34 @@ def test_monitor_analisis_de_forma():
     assert monitor._estado_ramp(6.0) == "construccion agresiva (vigilar)"
 
 
+def test_reporte_genera_graficas_y_bibliografia():
+    from datetime import date, timedelta
+
+    from trail_planner import analysis, report
+
+    rows = []
+    start = date(2026, 10, 1)
+    ctl, atl = 10.0, 20.0
+    for i in range(45):
+        d = start + timedelta(days=i)
+        load = 40.0 if i % 7 < 5 else 10.0
+        ctl += (load - ctl) / 42
+        atl += (load - atl) / 7
+        rows.append({
+            "id": d.isoformat(), "ctl": ctl, "atl": atl,
+            "ctlLoad": load, "atlLoad": load,
+            "restingHR": 45, "sleepSecs": 7.5 * 3600,
+        })
+    weeks = analysis.weekly(rows)
+    html = report.html_report(rows, weeks)
+    assert html.count("<svg") >= 2
+    assert "CTL" in html and "ATL" in html and "TSB" in html
+    assert "youtube.com" in html
+    assert "pubmed.ncbi.nlm.nih.gov" in html
+    assert "Durabilidad" in html and "Fuerza" in html
+    assert 'target="_blank"' in html
+
+
 def test_calibra_convierte_ritmo_y_resume_carga():
     import calibrate
 
